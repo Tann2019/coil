@@ -9,3 +9,7 @@ publish = false
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "allow" }
+
+# Password hashing is slow by design, and 30 times slower again without optimization.
+[profile.dev.package.coil_crypto]
+opt-level = 3

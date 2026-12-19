@@ -18,7 +18,8 @@ pub fn unhex(text: &str) -> Option<Vec<u8>> {
     }
     let mut bytes = Vec::with_capacity(pairs.len());
     for pair in pairs {
-        bytes.push((hex_value(pair[0])? << 4) | hex_value(pair[1])?);
+        let [high, low] = *pair;
+        bytes.push((hex_value(high)? << 4) | hex_value(low)?);
     }
     Some(bytes)
 }
@@ -29,9 +30,9 @@ pub fn base64(bytes: &[u8]) -> String {
     for group in groups {
         push_group(&mut text, *group, 4);
     }
-    match *rest {
-        [a] => push_group(&mut text, [a, 0, 0], 2),
-        [a, b] => push_group(&mut text, [a, b, 0], 3),
+    match rest {
+        [a] => push_group(&mut text, [*a, 0, 0], 2),
+        [a, b] => push_group(&mut text, [*a, *b, 0], 3),
         _ => {}
     }
     text

@@ -48,7 +48,7 @@ pub fn register(ctx: &mut Ctx) -> Reply {
 }
 
 pub fn login(ctx: &mut Ctx) -> Reply {
-    let mut form = Form::new(&ctx.request).required("email").required("password");
+    let mut form = Form::new(&ctx.request).required("email").required("password").max("password", 200);
     if !form.fails() {
         let email = form.get("email").to_lowercase();
         let password = ctx.request.input("password").unwrap_or_default();

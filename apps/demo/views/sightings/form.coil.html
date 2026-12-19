@@ -11,11 +11,11 @@
 @endforeach
 @include('partials.wrong', form, "species")
 </fieldset>
-<div><label for="place">Where?</label><input id="place" name="place" maxlength="120" value="{{ form.get("place") }}">
+<div><label for="place">Where?</label><input id="place" name="place" maxlength="120" value="{{ form.old("place") }}">
 @include('partials.wrong', form, "place")</div>
-<div><label for="seen_on">When?</label><input id="seen_on" name="seen_on" type="date" value="{{ form.get("seen_on") }}">
+<div><label for="seen_on">When?</label><input id="seen_on" name="seen_on" type="date" value="{{ form.old("seen_on") }}">
 @include('partials.wrong', form, "seen_on")</div>
-<div><label for="note">What happened?</label><textarea id="note" name="note" maxlength="2000">{{ form.get("note") }}</textarea>
+<div><label for="note">What happened?</label><textarea id="note" name="note" maxlength="2000">{{ form.old("note") }}</textarea>
 @include('partials.wrong', form, "note")</div>
 <div class="actions"><button class="button">{{ button }}</button><a href="/sightings">Cancel</a></div>
 </form>

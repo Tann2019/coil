@@ -26,14 +26,14 @@ fn sha256_of_fips_180_4() {
     );
 }
 
-/// The hash of the hashes of `0..n` zeros. Python's hashlib gave the answer.
+/// The hash of the hashes of 0 to 199 zeros. Python's hashlib gave the answer.
 #[test]
 fn sha256_at_every_length_around_a_block() {
     let mut all = Vec::new();
     for length in 0..200 {
         all.extend_from_slice(&sha256(&vec![0u8; length]));
     }
-    assert_eq!(hash(&all), "ANSWER");
+    assert_eq!(hash(&all), "59e350876ff46da193f0d152dd874fa876d2020a80910c6b83b1537e21104a9f");
 }
 
 #[test]
