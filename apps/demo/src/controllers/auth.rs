@@ -12,12 +12,10 @@ pub fn show_register(ctx: &mut Ctx) -> Reply {
 }
 
 fn start_session(ctx: &mut Ctx, user: &User, notice: &str) -> Reply {
-    let intended = String::from(ctx.session.get("intended").unwrap_or("/sightings"));
     ctx.session.log_in(user.id)?;
-    ctx.session.forget("intended");
     ctx.session.put("name", &user.name);
     ctx.session.flash("notice", notice);
-    Ok(Response::redirect(&intended))
+    Ok(ctx.intended("/sightings"))
 }
 
 pub fn register(ctx: &mut Ctx) -> Reply {
