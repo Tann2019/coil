@@ -1,0 +1,60 @@
+== crates/coil_kernel/specs/Lib.antt
+-- What Coil's kernel promises. These few definitions are all that you have to read to know what its contracts say.
+-- Bytes: 38 &  60 <  62 >  34 "  39 '  13 CR  10 LF  92 backslash  46 dot
+
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, not, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌||◌, ◌≡◌
+
+-- What one byte of text becomes in HTML.
+abbrev pub entity : ℕ → List ℕ
+entity c =
+    cond (eqb c 38) [ 38, 97, 109, 112, 59 ] (
+    cond (eqb c 60) [ 38, 108, 116, 59 ] (
+    cond (eqb c 62) [ 38, 103, 116, 59 ] (
+    cond (eqb c 34) [ 38, 35, 51, 52, 59 ] (
+    cond (eqb c 39) [ 38, 35, 51, 57, 59 ] [ c ]))))
+
+abbrev pub escaped : List ℕ → List ℕ
+escaped [] = []
+escaped (c ∷ rest) = entity c ++ escaped rest
+
+-- It can't start or end a tag, or end a quoted attribute.
+abbrev pub is_inert : ℕ → Bool
+is_inert c = not (eqb c 60 || (eqb c 62 || (eqb c 34 || eqb c 39)))
+
+abbrev pub all_inert : List ℕ → Bool
+all_inert [] = true
+all_inert (c ∷ rest) = is_inert c && all_inert rest
+
+abbrev pub is_header_byte : ℕ → Bool
+is_header_byte c = not (eqb c 13 || (eqb c 10 || eqb c 0))
+
+abbrev pub all_header_bytes : List ℕ → Bool
+all_header_bytes [] = true
+all_header_bytes (c ∷ rest) = is_header_byte c && all_header_bytes rest
+
+-- `after_dot` says whether the byte before was a dot.
+abbrev pub stays_inside : (after_dot : Bool) → List ℕ → Bool
+stays_inside _ [] = true
+stays_inside after_dot (c ∷ rest) =
+    cond (eqb c 92 || eqb c 0) false (
+    cond (eqb c 46) (cond after_dot false (stays_inside true rest)) (stays_inside false rest))
+== crates/coil_kernel/src/lib.rt
+#![targets("x86_64-linux")]
+#[total]
+fn push_escaped(out: &mut Vec<u8>, byte: u8)
+    ensures { out.new ≡ out.old ++ specs.entity byte }
+#[total]
+pub fn escape_bytes(text: &[u8]) -> Vec<u8>
+    ensures exact { result ≡ specs.escaped text.now }
+    ensures inert { specs.all_inert result ≡ true }
+#[total]
+pub fn is_header_value(value: &[u8]) -> bool
+    ensures { result ≡ specs.all_header_bytes value.now }
+#[total]
+pub fn is_contained_path(path: &[u8]) -> bool
+    ensures { result ≡ specs.stays_inside false path.now }
+#[total]
+pub fn may_proceed(only_reads: bool, token_matches: bool, is_exempt: bool) -> bool
+    ensures { result ≡ true → (only_reads ≡ true) ⊎ ((token_matches ≡ true) ⊎ (is_exempt ≡ true)) }
+    ensures open { only_reads ≡ true → result ≡ true }

@@ -4,3 +4,5 @@
 MODULE.bazel.lock
 .env
 *.log
+factory/results.json
+__pycache__/
