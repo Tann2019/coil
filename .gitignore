@@ -6,3 +6,4 @@ MODULE.bazel.lock
 *.log
 factory/results.json
 __pycache__/
+user.bazelrc

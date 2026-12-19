@@ -33,7 +33,7 @@ def one(mutant, command):
         copy = temp / 'coil'; shutil.copytree(ROOT / 'crates/coil_kernel', copy / 'crates/coil_kernel')
         edit(copy / 'crates/coil_kernel/src/lib.rt', change)
         if command:
-            for it in ['MODULE.bazel', '.bazelversion', '.bazelrc']:
+            for it in ['MODULE.bazel', '.bazelversion', '.bazelrc', 'user.bazelrc']:
                 if (ROOT / it).exists(): shutil.copy(ROOT / it, copy)
             code, row['seconds'], out = run(command, copy, 1800)
             row['prover'] = 'accept' if code == 0 else 'refuse' if code else 'timed out'

@@ -2,8 +2,6 @@
 
 module(name = "coil")
 
+# Rattle isn't in a registry. Say where your copy is in user.bazelrc, which git ignores:
+#     common --override_module=rattle=/path/to/rattle/rattle
 bazel_dep(name = "rattle")
-local_path_override(
-    module_name = "rattle",
-    path = "../../../../../home/tan2019/rattle-work/rattle/rattle",
-)
