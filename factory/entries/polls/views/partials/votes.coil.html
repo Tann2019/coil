@@ -1,0 +1,6 @@
+@args(choices: &[Choice])
+<ul class="list">
+@foreach (choice in choices)
+<li class="share"><span>{{ choice.label }}</span> <span>{{ choice.votes }} {{ if choice.votes == 1 { "vote" } else { "votes" } }}, {{ choice.percent }}%</span></li>
+@endforeach
+</ul>

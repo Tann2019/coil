@@ -57,11 +57,18 @@ pub fn build(app: &App, backend: Backend, mode: Mode) -> Result<PathBuf, Failure
     }
 }
 
-/// The compiler's errors as findings. A failure with no place is one at the top of `Cargo.toml`.
+/// The compiler's errors, and its warnings about the app, as findings. A failure with no place is one at the top of
+/// `Cargo.toml`.
 pub fn check(app: &App, backend: Backend) -> Result<Vec<Finding>, String> {
     let outcome = compile(app, backend, Mode::Check)?;
-    let mut findings: Vec<Finding> =
-        outcome.diagnostics.into_iter().filter(|it| it.is_error).map(|it| it.finding).collect();
+    let mut findings: Vec<Finding> = Vec::new();
+    for diagnostic in outcome.diagnostics {
+        // Each test compiles the app again, as `tests/../src/..`, and so repeats what is wrong with it.
+        let is_again = diagnostic.finding.file.starts_with("tests/../") || findings.contains(&diagnostic.finding);
+        if !is_again {
+            findings.push(diagnostic.finding);
+        }
+    }
     if let Some(message) = outcome.failure {
         findings.push(Finding {
             file: String::from("Cargo.toml"),
@@ -161,7 +168,7 @@ fn cargo(app: &App) -> Command {
 fn compile_with_cargo(app: &App, mode: Mode) -> Result<Outcome, String> {
     let mut cargo = cargo(app);
     match mode {
-        Mode::Check => cargo.arg("check"),
+        Mode::Check => cargo.args(["check", "--all-targets"]),
         Mode::Dev => cargo.arg("build"),
         Mode::Release => cargo.args(["build", "--release"]),
         Mode::Tests => cargo.args(["test", "--no-run"]),

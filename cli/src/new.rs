@@ -78,7 +78,12 @@ fn settings(framework: &str) -> String {
 
 /// In the framework's own `apps`, the app joins its workspace. Elsewhere it is one by itself.
 fn manifest(root: &Path, framework: &Path, is_inside: bool) -> String {
-    let workspace = if is_inside { "" } else { "\n[workspace]\n" };
+    let workspace = if is_inside {
+        ""
+    } else {
+        "\n[workspace]\n\n# Password hashing is slow by design, and far slower without optimization.\n\
+         [profile.dev.package.coil_crypto]\nopt-level = 3\n"
+    };
     format!(
         "[package]\nname = \"%name%\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
          # `#[cfg(feature = \"rattle\")]` marks code that only Rattle builds.\n[features]\nrattle = []\n\n\

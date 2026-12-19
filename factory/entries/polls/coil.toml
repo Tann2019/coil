@@ -1,0 +1,4 @@
+# The folder that has Coil's crates/.
+framework = "../../.."
+# What templates can name, besides the framework's types.
+views_use = ["crate::page::*", "crate::models::*"]

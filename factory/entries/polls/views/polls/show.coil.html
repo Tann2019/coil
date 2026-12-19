@@ -1,0 +1,22 @@
+@args(page: &Page, poll: &Poll, choices: &[Choice], voted: bool, form: &Form)
+@layout('layouts.app', page)
+<h1 class="text">{{ poll.question }}</h1>
+@if (voted)
+@include('partials.wrong', form, "option")
+@include('partials.votes', choices)
+@else
+<form class="stack" method="post" action="/polls/{{ poll.id }}/vote">
+@csrf(page.csrf)
+<fieldset>
+<legend>Choose one</legend>
+@foreach (choice in choices)
+<label class="choice"><input type="radio" name="option" value="{{ choice.id }}" required> <span>{{ choice.label }}</span></label>
+@endforeach
+@include('partials.wrong', form, "option")
+</fieldset>
+<div class="actions">
+<button class="button">Vote</button>
+<a href="/polls/{{ poll.id }}/results">See the results</a>
+</div>
+</form>
+@endif

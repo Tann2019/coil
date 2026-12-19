@@ -12,6 +12,8 @@ mod pages;
 mod route;
 mod server;
 mod url;
+#[cfg(not(feature = "rattle"))]
+mod visitor;
 
 pub use app::{After, App, Before, COOKIE, NOTICE, OnError};
 pub use ctx::{Ctx, INTENDED, State, is_local};
@@ -20,6 +22,8 @@ pub use json::json_string;
 pub use route::{Guard, Handler, Reply, Route};
 pub use server::Server;
 pub use url::safe_url;
+#[cfg(not(feature = "rattle"))]
+pub use visitor::Visitor;
 
 pub use coil_html::{Html, escape};
 pub use coil_http::{Method, Pairs, Request, Response};

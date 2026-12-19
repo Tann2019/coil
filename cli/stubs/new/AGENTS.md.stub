@@ -88,7 +88,7 @@ form.fails()                                      // show the page again `.with_
 Form::new(&ctx.request).fill("title", &post.title)  // starting values, for an edit page
 
 Response::html(views::posts_show(..))  Response::redirect("/posts")  Response::text("..")  Response::json(text)
-coil::json_string("a \"b\"")                      // text as a JSON string, quotes included
+coil::json_string("a \"b\"")                      // text as a JSON string, quotes included; `<` becomes \u003c
 Err(Error::NotFound)  Err(Error::Forbidden)  Err(Error::BadRequest(String::from("..")))
 ```
 
@@ -103,8 +103,10 @@ coil::model! {
 Post::find(&mut db, id)?.ok_or(Error::NotFound)?
 Post::query().filter("user_id", "=", user_id.into()).order_by_desc("id").limit(50).get(&mut db)?   // Vec<Post>
 // .first(&mut db)? is an Option<Post>, .count(&mut db)? an i64. Filters add up with AND.
+// .order_by("is_draft").order_by_desc("id") sorts by one, then the other. Without .limit(..), you get every row.
 let post = Post::create(&mut db, &[("title", form.get("title").into()), ("is_draft", false.into())])?;
 Post::update(&mut db, id, &[("title", title.into())])?;   Post::delete(&mut db, id)?;
+// Both give false if there was no such row. An Option field takes None::<String>.into() for NULL.
 ```
 
 For other SQL, such as joins and sums. The text has to be in the source code, and values go in with `bind`:
@@ -118,6 +120,43 @@ db.execute(&sql)?;                                // the number of rows, if you 
 db.transaction(|db| { db.execute(&one)?; db.execute(&two) })?;
 ```
 
-To refuse a duplicate, rely on a UNIQUE constraint: the `DbError` then has `code == "23505"`.
+To refuse a duplicate, rely on a UNIQUE constraint. `Db` and `DbError` are the types of a connection and of its errors:
 
-Tests. `App::new(routes()).handle(Request::new(Method::Get, "/posts"))` gives a `Response` with no server. A request can have `.with_form(&[("title", "Hi")])` and `.with_header("cookie", ..)`. A post needs the cookie and the `_token` of an earlier page. The database of `COIL_DATABASE_URL` is used, if it is set.
+```rust
+match User::create(&mut db, &values) {
+    Ok(user) => ..,
+    Err(error) if error.code == "23505" => { form.fail("email", "That email is taken."); .. }
+    Err(error) => return Err(error.into()),
+}
+```
+
+Good to know:
+
+- The field names that rules and `form.fail` take are `&'static str`, so write them out instead of passing them around as `&str`.
+- `Response::redirect` sends a 303 and takes other sites' addresses too. Check an address that a visitor gave.
+- A session is a signed cookie of at most 4,000 bytes. Keep what can grow in the database.
+- A post without the right `_token` gets a 419. The token changes when someone logs in or out.
+- A template that names a model needs it in `views_use` of `coil.toml`, as in `"crate::models::post::*"`. `make:resource` adds it.
+- `{{ }}` writes `"` as `&#34;` and `'` as `&#39;`.
+
+## Tests
+
+`coil::Visitor` is a browser without the server. It keeps its cookies, adds the token to a post, and doesn't follow redirects.
+
+```rust
+#[path = "../src/main.rs"]
+mod app;
+use app::*;
+use coil::{App, Method, Request, Visitor};
+
+#[test]
+fn adds_a_post() {
+    let mut ash = Visitor::new(App::new(routes()));
+    let reply = ash.post("/posts", &[("title", "Hi")]);
+    assert_eq!((reply.status, reply.header("location")), (303, Some("/posts")));
+    assert!(ash.get("/posts").body_text().contains("Hi"));
+    assert_eq!(ash.send(Request::new(Method::Post, "/posts")).status, 419);      // no token
+}
+```
+
+Tests use the app's development database, and their rows stay there. So give them titles of their own, and don't count all rows.

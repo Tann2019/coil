@@ -1,0 +1,72 @@
+:root {
+    color-scheme: light dark;
+    --ink: light-dark(#1d2521, #e6ece8);
+    --quiet: light-dark(#5a665f, #9aa8a0);
+    --paper: light-dark(#fbfcfa, #141a17);
+    --line: light-dark(#d5dcd7, #2f3a34);
+    --accent: light-dark(#1f6b4a, #7fcfa6);
+    --on-accent: light-dark(#ffffff, #10201a);
+    --wrong: light-dark(#a3271f, #f09b92);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+header { margin-bottom: 3rem; }
+.name { color: var(--ink); font-weight: 650; text-decoration: none; }
+
+h1 { margin: 0 0 1rem; font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { margin: 2.5rem 0 0.75rem; font-size: 1.25rem; line-height: 1.3; }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+code { font: 0.9em ui-monospace, monospace; }
+li { margin: 0.4rem 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.notice { margin: 0 0 2rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+.top, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.top { justify-content: space-between; margin-bottom: 1.5rem; }
+.top h1 { margin: 0; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { margin: 0; padding: 0.75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+
+.stack { display: grid; gap: 1.25rem; }
+label { display: block; margin-bottom: 0.3rem; font-weight: 600; }
+input, textarea, button { font: inherit; }
+input:not([type="hidden"]), textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--quiet);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+}
+.wrong { margin: 0.3rem 0 0; color: var(--wrong); }
+.button {
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.link { padding: 0; border: 0; background: none; color: var(--wrong); text-decoration: underline; cursor: pointer; }
+
+h1 { overflow-wrap: anywhere; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { margin-bottom: 0.5rem; padding: 0; color: var(--quiet); }
+.choice { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.35rem 0; font-weight: 400; cursor: pointer; }
+.choice span, .share span { min-width: 0; overflow-wrap: anywhere; }
+.choice input[type="radio"] { flex: none; width: auto; padding: 0; accent-color: var(--accent); }
+.share { display: flex; justify-content: space-between; gap: 1.25rem; }
+.share span:last-child { flex: none; font-variant-numeric: tabular-nums; }

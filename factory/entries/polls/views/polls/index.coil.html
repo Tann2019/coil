@@ -1,0 +1,15 @@
+@args(page: &Page, polls: &[Poll])
+@layout('layouts.app', page)
+<div class="top">
+<h1>Newest polls</h1>
+<a class="button" href="/polls/create">New poll</a>
+</div>
+@if (polls.is_empty())
+<p>No polls yet.</p>
+@else
+<ul class="list">
+@foreach (poll in polls)
+<li><a href="/polls/{{ poll.id }}">{{ poll.question }}</a></li>
+@endforeach
+</ul>
+@endif

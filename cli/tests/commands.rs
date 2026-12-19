@@ -136,7 +136,8 @@ fn check_finds_each_kind_of_problem() {
         found.contains("{\"file\":\"src/controllers/pages.rs\",\"line\":6,\"column\":43,\"rule\":\"unwrap\""),
         "{found}"
     );
-    assert_eq!(found.matches("\"file\"").count(), 2, "{found}");
+    assert!(found.contains("unused variable: `first`"), "{found}");
+    assert_eq!(found.matches("\"file\"").count(), 3, "{found}");
     assert!(app.fail(&["build"]).contains(&format!("--> views/pages/home.coil.html:{line}:13 (which became ")));
 
     app.replace(

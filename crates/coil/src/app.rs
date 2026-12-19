@@ -97,6 +97,11 @@ impl App {
         self
     }
 
+    #[cfg(not(feature = "rattle"))]
+    pub(crate) fn secret(&self) -> &[u8] {
+        &self.state.secret
+    }
+
     /// Answers one request, with no socket. Its response to `HEAD` still has the body.
     pub fn handle(&self, request: Request) -> Response {
         if let Some(file) = files::find(&self.public, &request) {

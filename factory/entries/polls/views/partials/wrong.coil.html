@@ -1,0 +1,4 @@
+@args(form: &Form, field: &str)
+@if (has_error(form, field))
+<p class="wrong">{{ first_error(form, field) }}</p>
+@endif

@@ -1,0 +1,20 @@
+@args(page: &Page, form: &Form)
+@layout('layouts.app', page)
+<h1>New poll</h1>
+<form class="stack" method="post" action="/polls">
+@csrf(page.csrf)
+<div>
+<label for="question">Question</label>
+<input id="question" name="question" value="{{ form.old("question") }}" required>
+@include('partials.wrong', form, "question")
+</div>
+<div>
+<label for="options">Options, one on each line</label>
+<textarea id="options" name="options" rows="8" required>{{ form.old("options") }}</textarea>
+@include('partials.wrong', form, "options")
+</div>
+<div class="actions">
+<button class="button">Create poll</button>
+<a href="/">Cancel</a>
+</div>
+</form>

@@ -1,0 +1,31 @@
+@args(page: &Page, form: &Form, chores: &[Chore])
+@layout('layouts.app', page)
+<h1>Chores</h1>
+<form class="stack" method="post" action="/chores">
+@csrf(page.csrf)
+<div><label for="title">Title</label><input id="title" name="title" autocomplete="off" value="{{ form.old("title") }}">
+@include('partials.wrong', form, "title")</div>
+<div><label for="who">Who is it for? (optional)</label><input id="who" name="who" autocomplete="off" value="{{ form.old("who") }}">
+@include('partials.wrong', form, "who")</div>
+<div class="actions"><button class="button">Add chore</button></div>
+</form>
+<h2>The list</h2>
+@if (chores.is_empty())
+<p>There are no chores yet.</p>
+@else
+<ul class="list">
+@foreach (chore in chores)
+<li class="chore">
+<div>
+<span id="chore-{{ chore.id }}" class="@if (chore.done) done @endif">{{ chore.title }}</span>
+<p class="about">@if (!chore.for_whom().is_empty())For {{ chore.for_whom() }} &middot; @endif
+@if (chore.done)Done @else Not done @endif</p>
+</div>
+<div class="actions">
+<form method="post" action="/chores/{{ chore.id }}/toggle">@csrf(page.csrf)<button class="link calm" aria-describedby="chore-{{ chore.id }}">@if (chore.done)Mark not done @else Mark done @endif</button></form>
+<form method="post" action="/chores/{{ chore.id }}/delete">@csrf(page.csrf)<button class="link" aria-describedby="chore-{{ chore.id }}">Delete</button></form>
+</div>
+</li>
+@endforeach
+</ul>
+@endif

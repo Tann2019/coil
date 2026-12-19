@@ -1,0 +1,11 @@
+@args(page: &Page, form: &Form)
+@layout('layouts.app', page)
+<h1>Log in</h1>
+<form class="stack" method="post" action="/login">
+@csrf(page.csrf)
+<div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value="{{ form.old("email") }}">
+@include('partials.wrong', form, "email")</div>
+<div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+@include('partials.wrong', form, "password")</div>
+<div class="actions"><button class="button">Log in</button><a href="/register">Register</a></div>
+</form>

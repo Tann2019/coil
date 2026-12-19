@@ -1,0 +1,5 @@
+@args(page: &Page, poll: &Poll, choices: &[Choice])
+@layout('layouts.app', page)
+<h1 class="text">{{ poll.question }}</h1>
+@include('partials.votes', choices)
+<p><a href="/polls/{{ poll.id }}">Back to the poll</a></p>

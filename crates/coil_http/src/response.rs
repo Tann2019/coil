@@ -97,6 +97,11 @@ impl Response {
         self.with_header("set-cookie", &text)
     }
 
+    /// The body as text, for tests.
+    pub fn body_text(&self) -> String {
+        String::from_utf8_lossy(&self.body).to_string()
+    }
+
     /// Whether it can go out as it is. If not, `write_response` sends an error in its place.
     pub fn is_sendable(&self) -> bool {
         if self.status < 200 || self.status > 599 {

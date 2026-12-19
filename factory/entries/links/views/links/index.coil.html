@@ -1,0 +1,30 @@
+@args(page: &Page, links: &[Link], form: &Form)
+@layout('layouts.app', page)
+<h1>Your links</h1>
+<form class="stack" method="post" action="/links">
+@csrf(page.csrf)
+<div><label for="url">Address</label><input id="url" name="url" type="url" maxlength="2000" required placeholder="https://" value="{{ form.old("url") }}">
+@include('partials.wrong', form, "url")</div>
+<div><label for="code">Code</label><input id="code" name="code" minlength="3" maxlength="30" required autocapitalize="none" autocomplete="off" spellcheck="false" value="{{ form.old("code") }}">
+<p class="hint">3 to 30 lowercase letters, digits or hyphens.</p>
+@include('partials.wrong', form, "code")</div>
+<div class="actions"><button class="button">Create link</button></div>
+</form>
+<h2>Links</h2>
+@if (links.is_empty())
+<p>You have no links yet.</p>
+@else
+<table>
+<thead><tr><th>Code</th><th>Address</th><th class="count">Followed</th><th></th></tr></thead>
+<tbody>
+@foreach (link in links)
+<tr>
+<td><a href="/go/{{ link.code }}">{{ link.code }}</a></td>
+<td class="address">{{ link.url }}</td>
+<td class="count">{{ link.follows }}</td>
+<td><form method="post" action="/links/{{ link.id }}/delete">@csrf(page.csrf)<button class="link">Delete</button></form></td>
+</tr>
+@endforeach
+</tbody>
+</table>
+@endif

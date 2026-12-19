@@ -1,0 +1,14 @@
+[package]
+name = "chores"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# `#[cfg(feature = "rattle")]` marks code that only Rattle builds.
+[features]
+rattle = []
+
+[dependencies]
+coil = { path = "../../../crates/coil" }
+
+[workspace]

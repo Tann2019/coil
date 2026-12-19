@@ -216,3 +216,10 @@ fn errors_start_empty() {
     assert!(errors.is_empty());
     assert_eq!(errors.clone().first(""), None);
 }
+
+#[test]
+fn refuses_a_nul() {
+    let request = Request::new(Method::Post, "/").with_form(&[("title", "a\0b"), ("other", "fine")]);
+    let form = Form::new(&request);
+    assert!(form.fails() && form.get("title").is_empty() && form.get("other") == "fine");
+}

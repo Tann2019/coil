@@ -3,9 +3,9 @@
 <h1>{{ page.title }}</h1>
 <form class="stack" method="post" action="{{ url(action) }}">
 @csrf(page.csrf)
-<div><label for="title">Title</label><input id="title" name="title" maxlength="200" value="{{ form.get("title") }}">
+<div><label for="title">Title</label><input id="title" name="title" maxlength="200" value="{{ form.old("title") }}">
 @include('partials.wrong', form, "title")</div>
-<div><label for="body">Body</label><textarea id="body" name="body" rows="8" maxlength="10000">{{ form.get("body") }}</textarea>
+<div><label for="body">Body</label><textarea id="body" name="body" rows="8" maxlength="10000">{{ form.old("body") }}</textarea>
 @include('partials.wrong', form, "body")</div>
 <div class="actions"><button class="button">{{ button }}</button><a href="/%items%">Cancel</a></div>
 </form>

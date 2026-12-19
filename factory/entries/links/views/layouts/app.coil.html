@@ -1,0 +1,30 @@
+@args(page: &Page, slot: &Html)
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }} | Links</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="top">
+<a class="name" href="/">Links</a>
+<nav class="actions">
+@if (page.logged_in)
+<a href="/links">Your links</a>
+<form method="post" action="/logout">@csrf(page.csrf)<button class="link">Log out</button></form>
+@else
+<a href="/login">Log in</a>
+<a href="/register">Register</a>
+@endif
+</nav>
+</header>
+@if (page.has_notice())
+<p class="notice" role="status">{{ page.notice }}</p>
+@endif
+<main>
+{!! slot !!}
+</main>
+</body>
+</html>

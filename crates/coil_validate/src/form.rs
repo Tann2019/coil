@@ -42,6 +42,10 @@ impl Form {
         if value.len() > MAX_VALUE {
             self.errors.add(name, &format!("The {} is too long.", words(name)));
             self.set(name, "");
+        } else if value.contains('\0') {
+            // No keyboard types it, and Postgres can't store it.
+            self.errors.add(name, &format!("The {} has a character that can't be stored.", words(name)));
+            self.set(name, "");
         } else {
             self.set(name, value);
         }
