@@ -23,7 +23,7 @@ SKIP = ('target', 'build', 'node_modules', '.git')
 
 def files(*patterns):
     found = {p for pattern in patterns for p in ROOT.glob(pattern) if p.is_file() and not p.is_symlink()}
-    return sorted(p for p in found if not any(part in SKIP or part.startswith('bazel-') for part in p.relative_to(ROOT).parts))
+    return sorted((p for p in found if not any(part in SKIP or part.startswith('bazel-') for part in p.relative_to(ROOT).parts)), key=name)
 
 def name(path): return path.relative_to(ROOT).as_posix()
 
