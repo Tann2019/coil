@@ -35,7 +35,7 @@ A web app made with Coil, a framework in the style of Laravel for Rattle, which 
 - **Text from a visitor goes through `{{ }}`,** which escapes it. `{!! !!}` takes only an `Html`, and never pass a visitor's text to `Html::raw`.
 - **SQL values go in as values,** with `.filter("title", "=", title.into())` or `Sql::bind`.
 - **A form that posts needs `@csrf(page.csrf)`.**
-- **To keep a line that `coil check` refuses,** write the reason above it: `// coil: allow(index) the array has 4 items`.
+- **To keep a line that `coil check` refuses,** write the reason above it: `// coil: allow(index) the array has 4 items`. The rules about panics are `unwrap`, `index`, `slice`, `divide` and `borrow`.
 
 ## Templates
 
@@ -51,6 +51,13 @@ A web app made with Coil, a framework in the style of Laravel for Rattle, which 
 ```
 
 What is in the parentheses and braces is Rust. A URL that starts with a value needs `url(..)`, which refuses `javascript:`. Write `@@` for an `@`, and `{{-- --}}` for a comment.
+
+The compiler refuses a value where escaping can't make it safe, and its message says what to write instead:
+
+- Values go between tags and into quoted attributes. In a script, a style or an HTML comment they don't: put data for a script in a `data-` attribute.
+- Only harmless attributes, `data-*`, `aria-*` and URLs take values. Those that a script library runs, such as `hx-on` or `x-data`, don't.
+- After `url(..)`, a URL may go on only with `/`, `?` or `#`. Write `/posts/{{ id }}` and not `/{{ path }}`.
+- `src` and `href` on tags that load something, such as `script`, `iframe` and `link`, need a fixed local start.
 
 ## API
 

@@ -27,7 +27,7 @@ const ABSENT: &[(&str, &str)] = &[
 
 pub fn parse(source: &Source) -> Result<Template<'_>, Fault> {
     let function = function_name(&source.name)?;
-    let mut parser = Parser { text: &source.text, at: 0, args: None, layout: None, glued: None };
+    let mut parser = Parser { text: &source.text, at: 0, args: None, layout: None, glued: None, in_script: false };
     let (nodes, end) = parser.nodes(0)?;
     if !end.word.is_empty() {
         let opener = if end.word == "endforeach" { "@foreach" } else { "@if" };
@@ -92,6 +92,34 @@ struct Parser<'a> {
     layout: Option<Call>,
     /// The last closing directive that counts as text, since it follows a letter, as in `word@endif`.
     glued: Option<(usize, &'static str)>,
+    /// Whether the text so far seems to end inside a `<script>`. It only decides what a broken `{{` means there.
+    in_script: bool,
+}
+
+/// The text between two nodes. `places` says where in the file each piece of it came from, as the offset in the text
+/// and the offset in the file, since directives and comments leave gaps.
+#[derive(Default)]
+struct Run {
+    text: String,
+    places: Vec<(usize, usize)>,
+}
+
+impl Run {
+    fn push(&mut self, at: usize, piece: &str) {
+        if piece.is_empty() {
+            return;
+        }
+        let expected = self.places.last().map(|&(offset, from)| from + (self.text.len() - offset));
+        if expected != Some(at) {
+            self.places.push((self.text.len(), at));
+        }
+        self.text.push_str(piece);
+    }
+
+    fn truncate(&mut self, length: usize) {
+        self.text.truncate(length);
+        self.places.retain(|it| it.0 < length);
+    }
 }
 
 impl<'a> Parser<'a> {
@@ -102,18 +130,16 @@ impl<'a> Parser<'a> {
     /// Reads up to a closing directive or the end. `depth` counts the blocks around these nodes.
     fn nodes(&mut self, depth: usize) -> Result<(Vec<Node>, End), Fault> {
         let mut nodes = Vec::new();
-        let mut text = String::new();
-        let mut text_at = self.at;
+        let mut text = Run::default();
         loop {
-            if text.is_empty() {
-                text_at = self.at;
-            }
             let start = self.at + self.rest().find(['{', '@']).unwrap_or(self.rest().len());
-            text.push_str(&self.text[self.at..start]);
+            let piece = &self.text[self.at..start];
+            self.note_script(piece);
+            text.push(self.at, piece);
             self.at = start;
             let rest = self.rest();
             if rest.is_empty() {
-                push_text(&mut nodes, text_at, &mut text);
+                push_text(&mut nodes, &mut text);
                 return Ok((nodes, End { at: start, word: "", condition: None }));
             }
             if rest.starts_with("{{--") {
@@ -125,20 +151,29 @@ impl<'a> Parser<'a> {
                 continue;
             }
             if rest.starts_with("{{") || rest.starts_with("{!!") {
-                let node = self.echo(start)?;
-                push_text(&mut nodes, text_at, &mut text);
-                nodes.push(node);
+                match self.echo(start) {
+                    Ok(node) => {
+                        push_text(&mut nodes, &mut text);
+                        nodes.push(node);
+                    }
+                    // No value can go in a script, so braces that don't hold an expression there are the script's own.
+                    Err(_) if self.in_script => {
+                        text.push(start, "{");
+                        self.at = start + 1;
+                    }
+                    Err(fault) => return Err(fault),
+                }
                 continue;
             }
             if rest.starts_with("@@") {
-                text.push('@');
+                text.push(start + 1, "@");
                 self.at += 2;
                 continue;
             }
             let word = rest[1..].split(|c: char| !c.is_ascii_alphanumeric() && c != '_').next().unwrap_or("");
             let is_word = rest.starts_with('@') && word.starts_with(|c: char| c.is_ascii_alphabetic());
             if !is_word || self.follows_a_word(start, word) {
-                text.push_str(&rest[..1]);
+                text.push(start, &rest[..1]);
                 self.at += 1;
                 continue;
             }
@@ -150,12 +185,12 @@ impl<'a> Parser<'a> {
                     _ => None,
                 };
                 self.trim_line(start, &mut text);
-                push_text(&mut nodes, text_at, &mut text);
+                push_text(&mut nodes, &mut text);
                 return Ok((nodes, End { at: start, word, condition }));
             }
             let node = match word {
                 "args" => {
-                    let is_first = depth == 0 && nodes.is_empty() && text.trim().is_empty();
+                    let is_first = depth == 0 && nodes.is_empty() && text.text.trim().is_empty();
                     self.args(start, is_first)?;
                     self.trim_line(start, &mut text);
                     continue;
@@ -180,8 +215,20 @@ impl<'a> Parser<'a> {
                 "foreach" => self.block_each(start, &mut text, depth)?,
                 _ => Node::Unknown { at: start, word: String::from(word) },
             };
-            push_text(&mut nodes, text_at, &mut text);
+            push_text(&mut nodes, &mut text);
             nodes.push(node);
+        }
+    }
+
+    /// Follows `<script` and `</script` in a piece of text. It may be wrong, as in a comment, and that is safe: what
+    /// it lets through is the template's own text, and every value is still checked where it lands.
+    fn note_script(&mut self, piece: &str) {
+        let lower = piece.to_ascii_lowercase();
+        match (lower.rfind("<script"), lower.rfind("</script")) {
+            (Some(open), Some(close)) => self.in_script = open > close,
+            (Some(_), None) => self.in_script = true,
+            (None, Some(_)) => self.in_script = false,
+            (None, None) => {}
         }
     }
 
@@ -195,12 +242,12 @@ impl<'a> Parser<'a> {
     }
 
     /// When a directive is alone on its line, the line leaves nothing behind. `text` is what came before it.
-    fn trim_line(&mut self, start: usize, text: &mut String) {
+    fn trim_line(&mut self, start: usize, text: &mut Run) {
         let line = self.text[..start].rfind('\n').map_or(0, |it| it + 1);
         let indent = &self.text[line..start];
         let after = self.rest().trim_start_matches([' ', '\t']);
-        if indent.trim().is_empty() && text.ends_with(indent) && (after.is_empty() || after.starts_with('\n')) {
-            text.truncate(text.len() - indent.len());
+        if indent.trim().is_empty() && text.text.ends_with(indent) && (after.is_empty() || after.starts_with('\n')) {
+            text.truncate(text.text.len() - indent.len());
             self.at = self.text.len() - after.strip_prefix('\n').unwrap_or(after).len();
         }
     }
@@ -223,7 +270,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `before` is the text before the block, which may end with the directive's indent.
-    fn block_if(&mut self, start: usize, before: &mut String, depth: usize) -> Result<Node, Fault> {
+    fn block_if(&mut self, start: usize, before: &mut Run, depth: usize) -> Result<Node, Fault> {
         let mut branches = Vec::new();
         let mut at = start;
         let mut condition = Some(self.paren(start, "if", "write `@if (condition)`")?);
@@ -248,7 +295,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn block_each(&mut self, start: usize, before: &mut String, depth: usize) -> Result<Node, Fault> {
+    fn block_each(&mut self, start: usize, before: &mut Run, depth: usize) -> Result<Node, Fault> {
         const HINT: &str = "write `@foreach (item in items)`";
         let head = self.paren(start, "foreach", HINT)?;
         if head.starts_with("in ") || head.ends_with(" in") || !has_in(&head) {
@@ -438,9 +485,10 @@ fn closing(opener: char) -> &'static str {
     }
 }
 
-fn push_text(nodes: &mut Vec<Node>, at: usize, text: &mut String) {
-    if !text.is_empty() {
-        nodes.push(Node::Text { at, text: std::mem::take(text) });
+fn push_text(nodes: &mut Vec<Node>, run: &mut Run) {
+    let run = std::mem::take(run);
+    if let Some(&(_, at)) = run.places.first() {
+        nodes.push(Node::Text { at, text: run.text, places: run.places });
     }
 }
 

@@ -64,7 +64,7 @@ impl Writer<'_> {
     fn nodes(&mut self, nodes: &[Node]) {
         for node in nodes {
             match node {
-                Node::Text { at, text } => self.raw(*at, text),
+                Node::Text { at, text, .. } => self.raw(*at, text),
                 Node::Unknown { at, word } => self.raw(*at, &format!("@{word}")),
                 Node::Echo { at, code, is_url: false } => self.text(*at, code),
                 Node::Echo { at, code, is_url: true } => {

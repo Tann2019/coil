@@ -95,6 +95,8 @@ enum Node {
     Text {
         at: usize,
         text: String,
+        /// Where the pieces of the text are in the file: the offset in `text`, and the offset in the file.
+        places: Vec<(usize, usize)>,
     },
     /// `{{ code }}`, or `{{ url(code) }}`.
     Echo {
