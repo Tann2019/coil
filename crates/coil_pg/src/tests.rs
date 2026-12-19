@@ -516,3 +516,38 @@ fn says_why_it_can_not_connect() {
         assert!(!error.message.contains("pencil"));
     }
 }
+
+#[test]
+fn a_trickle_of_notices_does_not_stretch_the_timeout() {
+    let trickle = |mut stream: TcpStream, bytes: Vec<u8>| {
+        while stream.write_all(&bytes).is_ok() {
+            thread::sleep(Duration::from_millis(200));
+        }
+    };
+    let query = serve(move |mut stream| {
+        read_some(&mut stream);
+        stream.write_all(&welcome()).unwrap();
+        read_some(&mut stream);
+        trickle(stream, message(b'N', b"SNOTICE\0\0"));
+    });
+    let mut db = Db::connect(&query).unwrap();
+    let started = Instant::now();
+    assert!(db.query(&Sql::new("select 1")).is_err() && db.is_closed());
+    assert!(started.elapsed() < Duration::from_secs(3));
+
+    let start = serve(move |mut stream| {
+        read_some(&mut stream);
+        stream.write_all(&message(b'R', &[0, 0, 0, 0])).unwrap();
+        trickle(stream, message(b'S', b"a\0b\0"));
+    });
+    let started = Instant::now();
+    assert!(Db::connect(&start).is_err());
+    assert!(started.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+fn refuses_a_nul_before_sending_anything() {
+    let mut sql = Sql::new("select ");
+    sql.bind(Value::Text(String::from("a\0b")));
+    assert_eq!(protocol::extended_query(&sql).unwrap_err().code, "22021");
+}

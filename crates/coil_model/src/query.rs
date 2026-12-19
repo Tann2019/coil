@@ -67,8 +67,9 @@ impl<M: Model> Query<M> {
         self
     }
 
+    /// Keeps the first so many rows, and none if it's below 1.
     pub fn limit(mut self, count: i64) -> Query<M> {
-        self.limit = Some(count);
+        self.limit = Some(count.max(0));
         self
     }
 

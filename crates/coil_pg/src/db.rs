@@ -8,7 +8,7 @@ use std::fmt;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The most that one result may hold, so that a missing `limit` can't use up the memory.
 const MAX_RESULT: usize = 256 * 1024 * 1024;
@@ -33,6 +33,10 @@ pub struct Db {
     at: usize,
     /// The transaction's status from the last `ReadyForQuery`.
     status: u8,
+    /// How long one statement may take.
+    timeout: Duration,
+    /// When the current one has to be done.
+    deadline: Instant,
 }
 
 /// How a statement fails.
@@ -51,7 +55,7 @@ struct Outcome {
 impl Db {
     /// Connects to `postgres://user:pass@host:port/name`.
     ///
-    /// It takes the options `connect_timeout` (5 by default) and `timeout` (30, for each read and write), in seconds.
+    /// It takes the options `connect_timeout` (5 by default) and `timeout` (30, for each statement), in seconds.
     /// The server has to let the user in by `trust` or `scram-sha-256`.
     pub fn connect(url: &str) -> Result<Db, DbError> {
         Db::open(&url::parse(url)?)
@@ -59,8 +63,10 @@ impl Db {
 
     pub(crate) fn open(config: &Config) -> Result<Db, DbError> {
         let stream = dial(config)?;
-        let mut db = Db { stream: Some(stream), input: Vec::new(), at: 0, status: b'I' };
+        let mut db = Db::closed();
+        db.stream = Some(stream);
         db.set_timeout(config.connect_timeout)?;
+        db.deadline = Instant::now() + db.timeout;
         db.start(config)?;
         db.set_timeout(config.timeout)?;
         Ok(db)
@@ -68,14 +74,14 @@ impl Db {
 
     /// A connection that was never open.
     pub(crate) fn closed() -> Db {
-        Db { stream: None, input: Vec::new(), at: 0, status: b'I' }
+        let timeout = Duration::from_secs(30);
+        Db { stream: None, input: Vec::new(), at: 0, status: b'I', timeout, deadline: Instant::now() }
     }
 
-    /// Sets how long each read and write may take from now on. The server sends nothing while a statement is still
-    /// working, so this limits that too.
+    /// Sets how long each statement may take from now on, with its whole result. The most is a day.
     pub fn set_timeout(&mut self, timeout: Duration) -> Result<(), DbError> {
+        self.timeout = timeout.min(Duration::from_secs(24 * 60 * 60));
         let stream = self.open_stream()?;
-        stream.set_read_timeout(Some(timeout)).map_err(|error| DbError::lost(&error))?;
         stream.set_write_timeout(Some(timeout)).map_err(|error| DbError::lost(&error))
     }
 
@@ -252,6 +258,7 @@ impl Db {
 
     /// Sends a request, and reads until the server is ready for the next one, even after an error.
     fn exchange(&mut self, request: &[u8]) -> Result<Outcome, Failure> {
+        self.deadline = Instant::now() + self.timeout;
         self.send(request).map_err(Failure::Broken)?;
         let mut outcome = Outcome { rows: Vec::new(), tag: String::new() };
         let mut columns = Columns::new(Vec::new());
@@ -337,8 +344,12 @@ impl Db {
 
     fn read_more(&mut self) -> Result<(), DbError> {
         let mut chunk = [0u8; CHUNK];
+        let deadline = self.deadline;
         let stream = self.open_stream()?;
         let count = loop {
+            // For the whole answer, so that a server can't stretch it with a little at a time. Zero would mean for ever.
+            let left = deadline.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
+            stream.set_read_timeout(Some(left)).map_err(|error| DbError::lost(&error))?;
             match stream.read(&mut chunk) {
                 Ok(count) => break count,
                 Err(error) if error.kind() == ErrorKind::Interrupted => {}
@@ -359,6 +370,9 @@ impl Db {
         match chunk.get(..count) {
             Some(bytes) => self.input.extend_from_slice(bytes),
             None => return Err(DbError::new("08006", "a read gave a bad count")),
+        }
+        if Instant::now() > deadline {
+            return Err(DbError::lost(&ErrorKind::TimedOut.into()));
         }
         Ok(())
     }

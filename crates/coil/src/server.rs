@@ -6,7 +6,7 @@ use crate::pages::{error_page, secure};
 use coil_http::{Head, MAX_HEAD, Method, Request, Response, encode_path, parse_head, write_response};
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -17,6 +17,11 @@ const GLANCE: Duration = Duration::from_millis(100);
 const GRACE: Duration = Duration::from_secs(1);
 /// The slowest client that can still get a large file, in bytes a second.
 const SLOWEST: u64 = 16 * 1024;
+/// How long a client may take none of a response.
+const STALL: Duration = Duration::from_secs(10);
+/// While every thread is taken, a request or a response gets this long, plus 1 second for each `BRISK` bytes.
+const HURRY: Duration = Duration::from_secs(2);
+const BRISK: u64 = 64 * 1024;
 
 /// The server's limits. Each time is for all of a step, and not for one read, so a client can't stretch it by sending a
 /// byte at a time.
@@ -24,6 +29,9 @@ const SLOWEST: u64 = 16 * 1024;
 pub struct Server {
     /// So many connections can be open at once. Others wait in the system's queue.
     pub threads: usize,
+    /// While all threads are taken, a client with more connections than this gets no other. Behind a proxy every client
+    /// has the proxy's address, so set it to `threads` there.
+    pub per_address: usize,
     /// How long to wait for a request to start.
     pub idle: Duration,
     /// How long a request's head may take from its first byte.
@@ -39,7 +47,8 @@ pub struct Server {
 impl Default for Server {
     fn default() -> Server {
         Server {
-            threads: 16,
+            threads: 64,
+            per_address: 32,
             idle: Duration::from_secs(5),
             head: Duration::from_secs(10),
             body: Duration::from_secs(30),
@@ -55,6 +64,8 @@ struct Shared {
     limits: Server,
     /// How many threads have a connection.
     taken: AtomicUsize,
+    /// The address of each of their clients.
+    peers: Mutex<Vec<String>>,
 }
 
 /// Why a connection ends early.
@@ -75,7 +86,7 @@ impl Server {
     /// Answers the requests that come to a listener. It returns only if a thread can't start.
     pub fn run(self, app: App, listener: TcpListener) -> io::Result<()> {
         let count = self.threads.max(1);
-        let shared = Arc::new(Shared { app, listener, limits: self, taken: AtomicUsize::new(0) });
+        let shared = Arc::new(Shared { app, listener, limits: self, taken: AtomicUsize::new(0), peers: Mutex::new(Vec::new()) });
         let mut workers = Vec::new();
         for _ in 0..count {
             let shared = shared.clone();
@@ -104,7 +115,12 @@ impl Shared {
             match self.listener.accept() {
                 Ok((stream, peer)) => {
                     self.taken.fetch_add(1, Ordering::SeqCst);
-                    self.talk(stream, &peer.ip().to_string());
+                    let peer = peer.ip().to_string();
+                    let count = self.enter(&peer);
+                    if count <= self.limits.per_address || !self.is_full() {
+                        self.talk(stream, &peer);
+                    }
+                    self.leave(&peer);
                     self.taken.fetch_sub(1, Ordering::SeqCst);
                 }
                 Err(error) => {
@@ -113,6 +129,70 @@ impl Shared {
                     thread::sleep(GLANCE);
                 }
             }
+        }
+    }
+
+    /// Counts a client in, and gives how many connections it has now.
+    fn enter(&self, peer: &str) -> usize {
+        let mut peers = match self.peers.lock() {
+            Ok(peers) => peers,
+            Err(poison) => poison.into_inner(),
+        };
+        peers.push(peer.to_string());
+        peers.iter().filter(|other| other.as_str() == peer).count()
+    }
+
+    fn leave(&self, peer: &str) {
+        let mut peers = match self.peers.lock() {
+            Ok(peers) => peers,
+            Err(poison) => poison.into_inner(),
+        };
+        if let Some(at) = peers.iter().position(|other| other.as_str() == peer) {
+            peers.swap_remove(at);
+        }
+    }
+
+    /// Whether a step that moved so many bytes takes too long for a server whose threads are all taken.
+    fn must_hurry(&self, started: Instant, moved: usize) -> bool {
+        let allowed = HURRY.saturating_add(Duration::from_secs((moved as u64) / BRISK));
+        started.elapsed() >= allowed && self.is_full()
+    }
+
+    /// Reads once. It looks up now and then, since others may come to need this thread.
+    fn read_more(&self, stream: &mut TcpStream, buffer: &mut Vec<u8>, started: Instant, limit: Duration) -> Result<(), Stop> {
+        let deadline = started + limit;
+        loop {
+            if self.must_hurry(started, buffer.len()) {
+                return Err(Stop::Saying(408));
+            }
+            match receive(stream, buffer, deadline.min(Instant::now() + GLANCE)) {
+                Received::Bytes => return Ok(()),
+                Received::Closed => return Err(Stop::Quietly),
+                Received::Late if Instant::now() + Duration::from_millis(1) >= deadline => return Err(Stop::Saying(408)),
+                Received::Late => {}
+            }
+        }
+    }
+
+    /// Reads up to the end of a head, and leaves in the buffer what came after it.
+    fn read_head(&self, stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<(Request, usize), Stop> {
+        let started = Instant::now();
+        let mut seen: usize = 0;
+        loop {
+            // Only the end of a line can complete a head, so a client that sends a byte at a time costs little.
+            let is_worth_it = buffer.get(seen..).is_some_and(|new| new.contains(&b'\n')) || buffer.len() > MAX_HEAD;
+            seen = buffer.len();
+            if is_worth_it {
+                match parse_head(buffer) {
+                    Head::Done { request, head_len, body_len } => {
+                        buffer.drain(..head_len.min(seen));
+                        return Ok((request, body_len));
+                    }
+                    Head::Bad(code) => return Err(Stop::Saying(code)),
+                    Head::Partial => {}
+                }
+            }
+            self.read_more(stream, buffer, started, self.limits.head)?;
         }
     }
 
@@ -179,13 +259,13 @@ impl Shared {
 
     /// Takes one request out of the buffer, and reads what is missing of it.
     fn read_request(&self, stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<Request, Stop> {
-        let (mut request, body_len) = read_head(stream, buffer, Instant::now() + self.limits.head)?;
+        let (mut request, body_len) = self.read_head(stream, buffer)?;
         if buffer.len() < body_len && asks_to_go_on(&request) && !self.send(stream, b"HTTP/1.1 100 Continue\r\n\r\n") {
             return Err(Stop::Quietly);
         }
-        let deadline = Instant::now() + self.limits.body;
+        let started = Instant::now();
         while buffer.len() < body_len {
-            read_more(stream, buffer, deadline)?;
+            self.read_more(stream, buffer, started, self.limits.body)?;
         }
         let rest = buffer.split_off(body_len);
         request.body = std::mem::replace(buffer, rest);
@@ -195,7 +275,9 @@ impl Shared {
     /// Whether all of it was sent.
     fn send(&self, stream: &mut TcpStream, bytes: &[u8]) -> bool {
         let extra = Duration::from_secs((bytes.len() as u64) / SLOWEST);
-        let deadline = Instant::now() + self.limits.write.saturating_add(extra);
+        let started = Instant::now();
+        let deadline = started + self.limits.write.saturating_add(extra);
+        let mut progress = started;
         let mut sent: usize = 0;
         while let Some(rest) = bytes.get(sent..) {
             if rest.is_empty() {
@@ -204,46 +286,27 @@ impl Shared {
             let Some(left) = time_left(deadline) else {
                 return false;
             };
-            if stream.set_write_timeout(Some(left)).is_err() {
+            // The system takes the first megabytes at once, so the average alone would be kind to a client that reads nothing.
+            let stall = if self.is_full() { HURRY } else { STALL };
+            if progress.elapsed() >= stall || self.must_hurry(started, sent) {
+                return false;
+            }
+            if stream.set_write_timeout(Some(left.min(GLANCE))).is_err() {
                 return false;
             }
             match stream.write(rest) {
                 Ok(0) => return false,
-                Ok(count) => sent = sent.saturating_add(count),
-                Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                Err(_) => return false,
+                Ok(count) => {
+                    sent = sent.saturating_add(count);
+                    progress = Instant::now();
+                }
+                Err(error) => match error.kind() {
+                    ErrorKind::Interrupted | ErrorKind::WouldBlock | ErrorKind::TimedOut => {}
+                    _ => return false,
+                },
             }
         }
         false
-    }
-}
-
-/// Reads up to the end of a head, and leaves in the buffer what came after it.
-fn read_head(stream: &mut TcpStream, buffer: &mut Vec<u8>, deadline: Instant) -> Result<(Request, usize), Stop> {
-    let mut seen: usize = 0;
-    loop {
-        // Only the end of a line can complete a head, so a client that sends a byte at a time costs little.
-        let is_worth_it = buffer.get(seen..).is_some_and(|new| new.contains(&b'\n')) || buffer.len() > MAX_HEAD;
-        seen = buffer.len();
-        if is_worth_it {
-            match parse_head(buffer) {
-                Head::Done { request, head_len, body_len } => {
-                    buffer.drain(..head_len.min(seen));
-                    return Ok((request, body_len));
-                }
-                Head::Bad(code) => return Err(Stop::Saying(code)),
-                Head::Partial => {}
-            }
-        }
-        read_more(stream, buffer, deadline)?;
-    }
-}
-
-fn read_more(stream: &mut TcpStream, buffer: &mut Vec<u8>, deadline: Instant) -> Result<(), Stop> {
-    match receive(stream, buffer, deadline) {
-        Received::Bytes => Ok(()),
-        Received::Closed => Err(Stop::Quietly),
-        Received::Late => Err(Stop::Saying(408)),
     }
 }
 

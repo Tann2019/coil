@@ -137,7 +137,9 @@ A state-changing method needs a valid CSRF token (form field `_token` or header 
 ## An app's command line
 
 `APP serve [--port 8000]`, `APP routes --json`, `APP migrate`, `APP schema --json`. Settings come from the environment:
-`COIL_PORT`, `COIL_DATABASE_URL` (`postgres://user:pass@host:port/name`), `COIL_SECRET` (hex, at least 32 bytes), `COIL_THREADS`.
+`COIL_PORT`, `COIL_DATABASE_URL` (`postgres://user:pass@host:port/name`), `COIL_SECRET` (hex, at least 32 bytes), `COIL_THREADS` (64), `COIL_PER_ADDRESS`
+(half the threads: the most connections that one client keeps while all threads are taken; behind a proxy, set it to
+`COIL_THREADS`), `COIL_DATABASE_CONNECTIONS` (16). Each connection has a thread, so a real site needs a proxy in front.
 
 ## An app's folders
 

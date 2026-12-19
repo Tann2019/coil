@@ -8,7 +8,7 @@ use std::io::{self, Write};
 use std::net::TcpListener;
 
 const USAGE: &str = "usage:
-  serve [--host 127.0.0.1] [--port 8000] [--threads 16]
+  serve [--host 127.0.0.1] [--port 8000] [--threads 64]
   routes [--json]
   migrate
   schema [--json]";
@@ -62,7 +62,7 @@ impl App {
     fn serve(self, options: &[String]) -> Result<String, Failure> {
         let mut host = "127.0.0.1".to_string();
         let mut port = setting("COIL_PORT", 8000).map_err(|reason| (reason, 2))?;
-        let mut threads = setting("COIL_THREADS", 16).map_err(|reason| (reason, 2))?;
+        let mut threads = setting("COIL_THREADS", 64).map_err(|reason| (reason, 2))?;
         let mut rest = options.iter();
         while let Some(option) = rest.next() {
             let value = rest.next().ok_or_else(|| (format!("{option} needs a value\n{USAGE}"), 2))?;
@@ -85,7 +85,9 @@ impl App {
         if let Ok(address) = listener.local_addr() {
             say(&format!("listening on http://{address}"));
         }
-        let server = Server { threads: threads.min(1024), ..Server::default() };
+        let threads = threads.clamp(1, 1024);
+        let per_address = setting("COIL_PER_ADDRESS", (threads / 2).max(8)).map_err(|reason| (reason, 2))?;
+        let server = Server { threads, per_address, ..Server::default() };
         server.run(self, listener).map_err(|error| (format!("can't start a thread: {error}"), 1))?;
         Ok(String::new())
     }

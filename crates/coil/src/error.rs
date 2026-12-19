@@ -23,6 +23,8 @@ impl Error {
             Error::NotFound => 404,
             Error::Forbidden => 403,
             Error::BadRequest(_) => 400,
+            // Postgres can't take the data, such as a number that is too large.
+            Error::Db(error) if error.code.starts_with("22") => 400,
             Error::Db(_) | Error::Internal(_) => 500,
         }
     }

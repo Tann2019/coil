@@ -50,8 +50,8 @@ impl App {
     pub fn new(routes: Vec<Route>) -> App {
         let (secret, secret_is) = read_secret(env::var("COIL_SECRET").ok());
         let database_url = env::var("COIL_DATABASE_URL").ok();
-        // Each thread needs one connection at most.
-        let size = setting("COIL_THREADS", 16).unwrap_or(16);
+        // Fewer than threads, since Postgres lets in 100 clients by default, and most threads wait for a visitor.
+        let size = setting("COIL_DATABASE_CONNECTIONS", 16).unwrap_or(16);
         let pool = database_url.as_ref().map(|url| Pool::new(url, size));
         App {
             routes,

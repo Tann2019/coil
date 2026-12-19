@@ -45,6 +45,9 @@ fn find_own(ctx: &Ctx, db: &mut Db) -> Result<Sighting, Error> {
 
 pub fn index(ctx: &mut Ctx) -> Reply {
     let search = String::from(ctx.request.query("place").unwrap_or("").trim());
+    if search.len() > 200 {
+        return Err(Error::BadRequest(String::from("That search is too long.")));
+    }
     let mut db = ctx.db()?;
     let mut query = Sighting::query().order_by_desc("id").limit(50);
     if !search.is_empty() {

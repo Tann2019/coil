@@ -194,3 +194,57 @@ fn survives_clients_that_leave() {
     stream.write_all(b"GET /large HTTP/1.1\r\nHost: a\r\n\r\n").unwrap();
     assert_eq!(read_one(&mut stream).1.len(), 5_000_000);
 }
+
+/// Takes every thread with clients that stop after these bytes, and gives how long another client has to wait.
+fn wait_behind(server: Server, bytes: &[u8]) -> Duration {
+    let threads = server.threads;
+    let address = start(server);
+    let mut held = Vec::new();
+    for _ in 0..threads {
+        let mut stream = connect(address);
+        stream.write_all(bytes).unwrap();
+        held.push(stream);
+    }
+    thread::sleep(Duration::from_millis(300));
+    let started = Instant::now();
+    let answer = exchange(address, b"GET / HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n");
+    assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
+    started.elapsed()
+}
+
+#[test]
+fn slow_clients_give_way_when_every_thread_is_taken() {
+    let patient = Server { threads: 4, ..Server::default() };
+    let cases: [&[u8]; 3] = [
+        b"GET / HTTP/1.1\r\nHost: a\r\n",
+        b"POST /echo HTTP/1.1\r\nHost: a\r\nContent-Length: 1048576\r\n\r\n",
+        // These never read their 5 MB.
+        b"GET /large HTTP/1.1\r\nHost: a\r\n\r\n",
+    ];
+    thread::scope(|scope| {
+        for bytes in cases {
+            let server = patient.clone();
+            scope.spawn(move || {
+                let waited = wait_behind(server, bytes);
+                assert!(waited < Duration::from_secs(5), "{waited:?} for {:?}", String::from_utf8_lossy(bytes));
+            });
+        }
+    });
+}
+
+#[test]
+fn one_address_cannot_keep_every_thread() {
+    let address = start(Server { threads: 4, per_address: 2, ..Server::default() });
+    let mut held = Vec::new();
+    for _ in 0..3 {
+        let mut stream = connect(address);
+        stream.write_all(b"GET / HTTP/1.1\r\n").unwrap();
+        held.push(stream);
+    }
+    thread::sleep(Duration::from_millis(200));
+    // The fourth fills the server, so it gets nothing, and at once.
+    let started = Instant::now();
+    let mut stream = connect(address);
+    assert_eq!(stream.read(&mut [0]).unwrap_or(0), 0);
+    assert!(started.elapsed() < Duration::from_secs(1));
+}

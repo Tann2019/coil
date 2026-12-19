@@ -364,6 +364,8 @@ fn bind_body(values: &[Value]) -> Result<Vec<u8>, DbError> {
     body.extend_from_slice(&count.to_be_bytes());
     for value in values {
         match value.to_text() {
+            // Postgres refuses it too, but only after a round trip, and then a transaction would be lost.
+            Some(text) if text.contains('\0') => return Err(DbError::new("22021", "a text holds a NUL, which Postgres can't store")),
             Some(text) => {
                 put_length(&mut body, text.len())?;
                 body.extend_from_slice(text.as_bytes());

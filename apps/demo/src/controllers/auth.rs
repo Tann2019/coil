@@ -3,6 +3,8 @@ use crate::page::Page;
 use crate::views;
 use coil::prelude::*;
 
+const TAKEN: &str = "There is already an account with this email. Log in instead.";
+
 pub fn show_login(ctx: &mut Ctx) -> Reply {
     Ok(Response::html(views::auth_login(&Page::new(ctx, "Log in"), &Form::new(&ctx.request))))
 }
@@ -32,14 +34,19 @@ pub fn register(ctx: &mut Ctx) -> Reply {
         let email = form.get("email").to_lowercase();
         let mut db = ctx.db()?;
         if User::query().filter("email", "=", Value::Text(email.clone())).first(&mut db)?.is_some() {
-            form.fail("email", "There is already an account with this email. Log in instead.");
+            form.fail("email", TAKEN);
         } else {
             let password = hash_password(&ctx.request.input("password").unwrap_or_default())?;
-            let user = User::create(
+            let created = User::create(
                 &mut db,
                 &[("name", form.get("name").into()), ("email", Value::Text(email)), ("password", Value::Text(password))],
-            )?;
-            return start_session(ctx, &user, "Account created.");
+            );
+            match created {
+                Ok(user) => return start_session(ctx, &user, "Account created."),
+                // Someone else took the email since we looked.
+                Err(error) if error.code == "23505" => form.fail("email", TAKEN),
+                Err(error) => return Err(error.into()),
+            }
         }
     }
     Ok(Response::html(views::auth_register(&Page::new(ctx, "Create an account"), &form)).with_status(422))

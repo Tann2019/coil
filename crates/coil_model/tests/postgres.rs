@@ -128,7 +128,7 @@ fn filters_orders_and_pages() {
     assert_eq!(views(Post::query().page(3, 20).get(db).unwrap()), [41, 42, 43, 44, 45]);
     assert!(Post::query().page(4, 20).get(db).unwrap().is_empty());
     assert!(Post::query().page(i64::MAX, 20).get(db).unwrap().is_empty());
-    assert_eq!(Post::query().limit(-1).get(db).unwrap_err().code, "2201W");
+    assert!(Post::query().limit(-1).get(db).unwrap().is_empty());
 }
 
 #[test]

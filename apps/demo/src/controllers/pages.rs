@@ -11,6 +11,9 @@ pub fn home(ctx: &mut Ctx) -> Reply {
 
 pub fn break_it(ctx: &mut Ctx) -> Reply {
     let text = ctx.request.input("text").unwrap_or_default();
+    if text.len() > 8000 {
+        return Err(Error::BadRequest(String::from("That attack is too long. Keep it under 2,000 characters.")));
+    }
     let mut found = String::new();
     if !text.is_empty() {
         let mut sql = Sql::new("SELECT count(*) AS n FROM sightings WHERE place = ");
