@@ -30,3 +30,16 @@ refuses-line-feed (c ∷ rest) back = grind (refuses-line-feed rest back)
 pub refuses-return : (front back : List ℕ) → all_header_bytes (front ++ 13 ∷ back) ≡ false
 refuses-return [] _ = refl
 refuses-return (c ∷ rest) back = grind (refuses-return rest back)
+
+-- The same for the other bytes that the two checks refuse.
+pub refuses-backslash : (front back : List ℕ) (after_dot : Bool) → stays_inside after_dot (front ++ 92 ∷ back) ≡ false
+refuses-backslash [] _ _ = refl
+refuses-backslash (c ∷ rest) back after_dot = grind (refuses-backslash rest back true, refuses-backslash rest back false)
+
+pub refuses-nul-path : (front back : List ℕ) (after_dot : Bool) → stays_inside after_dot (front ++ 0 ∷ back) ≡ false
+refuses-nul-path [] _ _ = refl
+refuses-nul-path (c ∷ rest) back after_dot = grind (refuses-nul-path rest back true, refuses-nul-path rest back false)
+
+pub refuses-nul-header : (front back : List ℕ) → all_header_bytes (front ++ 0 ∷ back) ≡ false
+refuses-nul-header [] _ = refl
+refuses-nul-header (c ∷ rest) back = grind (refuses-nul-header rest back)

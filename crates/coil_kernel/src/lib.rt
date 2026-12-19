@@ -42,7 +42,8 @@ fn push_escaped(out: &mut Vec<u8>, byte: u8)
 }
 
 /// Escapes text for an HTML element's body or a quoted attribute. The result has no `<`, `>`, `"` or `'`, whatever
-/// the input is, so it can't open a tag or leave an attribute.
+/// the input is. So between tags it can't open one, and in a quoted attribute it can't leave it. Elsewhere, such as in
+/// a script or at the start of a link, that isn't enough, and the template compiler has to refuse it.
 #[total]
 pub fn escape_bytes(text: &[u8]) -> Vec<u8>
     ensures exact { result ≡ specs.escaped text.now }
@@ -69,7 +70,8 @@ pub fn is_header_value(value: &[u8]) -> bool
     true
 }
 
-/// Whether a path has no `..`, backslash or NUL anywhere, so it can't climb out of a folder.
+/// Whether a path has no `..`, backslash or NUL anywhere, so no part of it goes up a folder. The caller still has to
+/// join it to a folder, since `/etc/passwd` passes. Two dots in a name, as in `a..b`, are refused too.
 #[total]
 pub fn is_contained_path(path: &[u8]) -> bool
     ensures { result ≡ specs.stays_inside false path.now }
@@ -95,8 +97,7 @@ pub fn is_contained_path(path: &[u8]) -> bool
 /// its route is exempt.
 #[total]
 pub fn may_proceed(only_reads: bool, token_matches: bool, is_exempt: bool) -> bool
-    ensures { result ≡ true → (only_reads ≡ true) ⊎ ((token_matches ≡ true) ⊎ (is_exempt ≡ true)) }
-    ensures open { only_reads ≡ true → result ≡ true }
+    ensures { result ≡ (only_reads || (token_matches || is_exempt)) }
 {
     if only_reads {
         true

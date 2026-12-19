@@ -1,4 +1,5 @@
-//! The twin of `src/lib.rt` for rustc, written on its own so that tests can compare the two. It proves nothing.
+//! The twin of `src/lib.rt` for rustc, written on its own. It proves nothing, but `factory/compare_twin.py` compares the
+//! two, and the definitions in `specs/`, on millions of inputs.
 
 pub fn escape_bytes(text: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len());

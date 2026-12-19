@@ -56,5 +56,299 @@ pub fn is_contained_path(path: &[u8]) -> bool
     ensures { result ≡ specs.stays_inside false path.now }
 #[total]
 pub fn may_proceed(only_reads: bool, token_matches: bool, is_exempt: bool) -> bool
-    ensures { result ≡ true → (only_reads ≡ true) ⊎ ((token_matches ≡ true) ⊎ (is_exempt ≡ true)) }
-    ensures open { only_reads ≡ true → result ≡ true }
+    ensures { result ≡ (only_reads || (token_matches || is_exempt)) }
+== crates/coil_kernel/reference/lib.rs sha256 235d7e91481fb92fcedb1c53011ffe1d7563670a6817241553ab64c53a0b7dbd
+== calls in crates/coil/src/app.rs
+if !coil_kernel::may_proceed(ctx.request.method.is_safe(), has_token(ctx), is_exempt) {
+== calls in crates/coil/src/files.rs
+if !coil_kernel::is_contained_path(path.as_bytes()) {
+== calls in crates/coil_html/src/lib.rs
+String::from_utf8(coil_kernel::escape_bytes(text.as_bytes())).unwrap_or_default()
+== calls in crates/coil_http/src/response.rs
+if !coil_kernel::is_header_value(value.as_bytes()) {
+== .bazelrc
+try-import %workspace%/user.bazelrc
+== .bazelversion
+9.3.1
+== Cargo.toml
+[workspace]
+resolver = "2"
+members = ["crates/*", "cli", "apps/demo"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "allow" }
+
+# Password hashing is slow by design, and 30 times slower again without optimization.
+[profile.dev.package.coil_crypto]
+opt-level = 3
+== MODULE.bazel
+"""Coil, a web framework for Rattle."""
+
+module(name = "coil")
+
+# Rattle isn't in a registry. Say where your copy is in user.bazelrc, which git ignores:
+#     common --override_module=rattle=/path/to/rattle/rattle
+bazel_dep(name = "rattle")
+== apps/demo/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "demo",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil",
+        "@rattle//library/std",
+    ],
+)
+== apps/demo/Cargo.toml
+[package]
+name = "demo"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+coil = { path = "../../crates/coil" }
+
+[features]
+rattle = []
+== apps/probe/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "probe",
+    deps = ["@rattle//library/std"],
+)
+== cli/Cargo.toml
+[package]
+name = "coil-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "coil"
+path = "src/main.rs"
+== crates/coil/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_kernel",
+        "//crates/coil_html",
+        "//crates/coil_crypto",
+        "//crates/coil_http",
+        "//crates/coil_pg",
+        "//crates/coil_model",
+        "//crates/coil_session",
+        "//crates/coil_validate",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil/Cargo.toml
+[package]
+name = "coil"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_kernel = { path = "../coil_kernel" }
+coil_html = { path = "../coil_html" }
+coil_crypto = { path = "../coil_crypto" }
+coil_http = { path = "../coil_http" }
+coil_pg = { path = "../coil_pg" }
+coil_model = { path = "../coil_model" }
+coil_session = { path = "../coil_session" }
+coil_validate = { path = "../coil_validate" }
+== crates/coil_crypto/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_crypto",
+    crate_features = ["rattle"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_crypto/Cargo.toml
+[package]
+name = "coil_crypto"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+== crates/coil_html/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_html",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_kernel",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_html/Cargo.toml
+[package]
+name = "coil_html"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_kernel = { path = "../coil_kernel" }
+== crates/coil_http/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_http",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_kernel",
+        "//crates/coil_html",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_http/Cargo.toml
+[package]
+name = "coil_http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_kernel = { path = "../coil_kernel" }
+coil_html = { path = "../coil_html" }
+== crates/coil_kernel/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# The proved part of Coil. See README.md for what each contract says.
+rattle_library(
+    name = "coil_kernel",
+    deps = ["@rattle//library/std"],
+)
+== crates/coil_kernel/Cargo.toml
+[package]
+name = "coil_kernel"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# rustc can't read contracts, so it builds this twin. Rattle builds src/lib.rt.
+[lib]
+path = "reference/lib.rs"
+== crates/coil_model/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_model",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_crypto",
+        "//crates/coil_pg",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_model/Cargo.toml
+[package]
+name = "coil_model"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_crypto = { path = "../coil_crypto" }
+coil_pg = { path = "../coil_pg" }
+== crates/coil_pg/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_pg",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_crypto",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_pg/Cargo.toml
+[package]
+name = "coil_pg"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_crypto = { path = "../coil_crypto" }
+== crates/coil_session/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_session",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_crypto",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_session/Cargo.toml
+[package]
+name = "coil_session"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_crypto = { path = "../coil_crypto" }
+== crates/coil_validate/BUILD.bazel
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_validate",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_http",
+        "@rattle//library/std",
+    ],
+)
+== crates/coil_validate/Cargo.toml
+[package]
+name = "coil_validate"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_http = { path = "../coil_http" }

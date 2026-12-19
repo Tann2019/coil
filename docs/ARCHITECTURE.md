@@ -11,7 +11,7 @@ Every crate under `crates/` is written as `.rs` files in Rattle's Rust dialect. 
 - **rattle**, which is the real target, and the only one that gives proofs.
 
 A few small modules are plain Rattle (`.rt`) with contracts. Those also have a Rust twin under `reference/`, which rustc
-builds in their place, and the tests run against both.
+builds in their place. `factory/compare_twin.py` checks that the two agree.
 
 ### Rules for dialect code
 
@@ -31,9 +31,10 @@ builds in their place, and the tests run against both.
 
 | Crate | Job | Uses |
 |---|---|---|
-| `coil_html` | `Html` and escaping (contracts) | |
+| `coil_kernel` | The four decisions that have contracts: escaping, header values, paths, and who may change data | |
+| `coil_html` | `Html` and escaping | `coil_kernel` |
 | `coil_crypto` | SHA-256, HMAC, PBKDF2, base64, hex, random bytes | |
-| `coil_http` | Requests, responses, parsing, cookies, forms | `coil_html` |
+| `coil_http` | Requests, responses, parsing, cookies, forms | `coil_html`, `coil_kernel` |
 | `coil_pg` | Postgres wire protocol, `Sql`, pool | `coil_crypto` |
 | `coil_model` | `model!`, query builder, migrations | `coil_pg`, `coil_crypto` |
 | `coil_session` | Signed cookie sessions, flash, CSRF, passwords | `coil_crypto` |

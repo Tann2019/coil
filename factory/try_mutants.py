@@ -4,7 +4,7 @@
     factory/try_mutants.py tests            unit tests of the Rust twin only
     factory/try_mutants.py prove COMMAND..  also runs COMMAND in a copy of the repo, which has to prove the kernel
 """
-import concurrent.futures, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+import concurrent.futures, json, pathlib, re, shutil, subprocess, sys, tempfile, time
 from mutants import MUTANTS
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -36,8 +36,10 @@ def one(mutant, command):
             for it in ['MODULE.bazel', '.bazelversion', '.bazelrc', 'user.bazelrc']:
                 if (ROOT / it).exists(): shutil.copy(ROOT / it, copy)
             code, row['seconds'], out = run(command, copy, 1800)
-            row['prover'] = 'accept' if code == 0 else 'refuse' if code else 'timed out'
-            row['said'] = [l for l in out.splitlines() if 'error' in l.lower() or 'goal' in l.lower()][:6]
+            # A build that fails for another reason, such as a typo in the mutant, says nothing about the prover.
+            goals = [l.strip() for l in out.splitlines() if re.match(r'\s+goal', l)]
+            row['prover'] = 'accept' if code == 0 else 'timed out' if code is None else 'refuse' if goals else 'broken'
+            row['said'] = goals[:6] or [l for l in out.splitlines() if 'error' in l.lower()][:6]
         return row
 
 if __name__ == '__main__':

@@ -20,7 +20,7 @@ pub fn escape_bytes(text: &[u8]) -> Vec<u8>
 
 The second line says that escaped text never has a `<`, a `>` or a quote in it, for any input of any length.
 
-An agent could still cheat by weakening a promise. So [`factory/contracts.py`](factory/contracts.py) compares all of them with an approved copy, and fails if one changed or if a build turns proofs off.
+An agent could still cheat by weakening a promise, by no longer calling the proved code, or by turning proofs off. So [`factory/contracts.py`](factory/contracts.py) keeps an approved copy of the promises, the calls and the build files, and fails when they change. In this repo it's **a tripwire, not a lock**: it reads text, and whoever can edit the repo can also approve a change. A real factory would run it from a protected branch, and have a person approve.
 
 ## Where this stands
 
@@ -31,11 +31,11 @@ An agent could still cheat by weakening a promise. So [`factory/contracts.py`](f
 | Facts about the definitions in the contracts | Proved with AnTT, Rattle's proof checker |
 | The kernel's code against its contracts | Not run yet, since it needs the Rattle compiler |
 | The framework and the demo, built with Rattle | Not run yet |
-| [Sabotaged kernels](factory/mutants.py) against the prover | Not run yet. Our few unit tests catch 2 of the 7. |
+| [Sabotaged kernels](factory/mutants.py) against the prover | Not run yet. Our few unit tests catch 2 of the 8. |
 | [Three agents, three tickets](factory/entries/README.md) | All passed the hidden checks on the first try, with rustc |
 <!-- /status -->
 
-Only the kernel has contracts: escaping, header values, file paths, and whether a request may change data. Those are [about 100 lines](crates/coil_kernel/src/lib.rt), and the rest of Coil calls them. Everything else, such as logins, password hashing and the Postgres client, has tests and no proofs.
+Only the kernel has contracts: escaping, header values, file paths, and whether a request may change data. Each promise is about one function, and not about the whole app. The code around it, which finds the token, joins the path to the folder and decides where text may go in a template, has tests and no proofs. Those are [about 100 lines](crates/coil_kernel/src/lib.rt), and the rest of Coil calls them. Everything else, such as logins, password hashing and the Postgres client, has tests and no proofs.
 
 ## Try it
 
