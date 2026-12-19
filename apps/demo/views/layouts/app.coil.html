@@ -1,0 +1,32 @@
+@args(page: &Page, slot: &Html)
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }} | Den</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="/patterns/coral.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<nav class="wrap" aria-label="Main">
+<a class="name" href="/">Den</a>
+<a href="/sightings">Sightings</a>
+<a href="/break-it">Try to break it</a>
+<a href="/under-the-hood">Under the hood</a>
+@if (page.is_logged_in())
+<form method="post" action="/logout">@csrf(page.csrf)<button class="link">Log out {{ page.user_name }}</button></form>
+@else
+<a href="/login">Log in</a>
+@endif
+</nav>
+</header>
+@if (page.has_notice())
+<div class="notice" role="status"><div class="wrap">{{ page.notice }}</div></div>
+@endif
+{!! slot !!}
+<footer><div class="wrap">Den is a demo app for Coil, a web framework written in Rattle. The sightings are made up.</div></footer>
+</body>
+</html>

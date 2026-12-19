@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# The proved part of Coil. See README.md for what each contract says.
+rattle_library(
+    name = "coil_kernel",
+    deps = ["@rattle//library/std"],
+)

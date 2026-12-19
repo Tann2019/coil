@@ -1,0 +1,24 @@
+@args(page: &Page, text: &str, escaped: &str, found: &str)
+@layout('layouts.app', page)
+<main id="main" class="wrap">
+<div class="top"><h1>Try to break it</h1></div>
+<p>Type an attack. It gets printed on this page and sent to the database as a search, the two places where this sort of text does harm.</p>
+<form class="stack section" method="post" action="/break-it">
+@csrf(page.csrf)
+<div><label for="text">Your attack</label><textarea id="text" name="text" maxlength="2000">{{ text }}</textarea></div>
+<div class="actions"><button class="button">Send attack</button></div>
+</form>
+@if (!text.is_empty())
+<section class="section" aria-live="polite">
+<h2>On the page</h2>
+<p>What a visitor sees:</p>
+<pre>{{ text }}</pre>
+<p>What was sent to the browser:</p>
+<pre>{{ escaped }}</pre>
+<h2>In the database</h2>
+<p>{{ found }}</p>
+<pre>SELECT count(*) FROM sightings WHERE place = $1</pre>
+<p>Your text travelled separately, as the value of $1. A query's text can only be built from pieces that were in the source code.</p>
+</section>
+@endif
+</main>

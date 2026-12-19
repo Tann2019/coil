@@ -1,0 +1,9 @@
+"""Coil, a web framework for Rattle."""
+
+module(name = "coil")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../../../../home/tan2019/rattle-work/rattle/rattle",
+)

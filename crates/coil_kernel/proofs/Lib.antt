@@ -1,0 +1,10 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.coil_kernel.specs use all_inert, entity, escaped, is_inert
+from Rattle.core.specs.Lemmas.Auto use auto
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, not, refl, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌||◌, ◌≡◌
+from std.List use append-nil, append_assoc
+
+pub ruleset default_tactic = (auto, append-nil, append_assoc)

@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.coil_kernel.crate.given use escape_bytes-given, is_contained_path-given, is_header_value-given
+from Rattle.coil_kernel.specs use all_header_bytes, escaped, stays_inside
+from RattleGenerated.Prelude use false, ◌++◌, ◌≡◌
+
+abbrev pub escape_bytes {𝓁} : escape_bytes-given {𝓁, _}
+escape_bytes = record {
+  loop-byte = λ now. now.out ++ escaped now.byte-iterator ≡ escaped now.text.now;
+}
+
+abbrev pub is_header_value {𝓁} : is_header_value-given {𝓁, _}
+is_header_value = record {
+  loop-byte = λ now. all_header_bytes now.byte-iterator ≡ all_header_bytes now.value.now;
+}
+
+abbrev pub is_contained_path {𝓁} : is_contained_path-given {𝓁, _}
+is_contained_path = record {
+  loop-byte = λ now. stays_inside now.after_dot now.byte-iterator ≡ stays_inside false now.path.now;
+}

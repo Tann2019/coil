@@ -1,0 +1,26 @@
+@args(page: &Page, latest: &[Sighting])
+@layout('layouts.app', page)
+<section class="hero">
+<div class="wrap">
+<h1>Seen a snake? Write it down.</h1>
+<p>Den is a shared log of snake sightings. Every entry wears the pattern of the snake that was seen.</p>
+<div class="actions"><a class="button" href="/sightings/create">Log a sighting</a><a href="/sightings">Read the log</a></div>
+</div>
+<svg viewBox="0 0 1440 330" role="img" aria-label="A coral snake crossing the page">
+<g class="slither">
+<path class="body" stroke="#16182b" d="M-60 215C90 90 230 90 370 190S640 320 790 215S1060 90 1330 170"/>
+<path class="bands" stroke="#f4c534" stroke-dasharray="64 66" d="M-60 215C90 90 230 90 370 190S640 320 790 215S1060 90 1270 148"/>
+<path class="bands" stroke="#c9302c" stroke-dasharray="44 86" stroke-dashoffset="-10" d="M-60 215C90 90 230 90 370 190S640 320 790 215S1060 90 1270 148"/>
+<circle cx="1330" cy="158" r="4.5" fill="#fff"/>
+<path d="M1352 176l26 8m0 0 14-5m-14 5 10 10" stroke="#c9302c" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+</svg>
+</section>
+<main id="main" class="wrap">
+<div class="top"><h2>Latest sightings</h2><a href="/sightings">See all of them</a></div>
+@if (latest.is_empty())
+<div class="empty"><p>Nobody has logged a snake yet.</p><a class="button" href="/sightings/create">Log a sighting</a></div>
+@else
+@include('partials.sightings', latest)
+@endif
+</main>

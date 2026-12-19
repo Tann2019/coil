@@ -1,0 +1,22 @@
+@args(page: &Page, form: &Form, action: &str, button: &str)
+@layout('layouts.app', page)
+<main id="main" class="wrap">
+<div class="top"><h1>{{ page.title }}</h1></div>
+<form class="stack" method="post" action="{{ url(action) }}">
+@csrf(page.csrf)
+<fieldset class="picks">
+<legend>Which snake?</legend>
+@foreach (kind in SPECIES)
+<label><input type="radio" name="species" value="{{ kind.key }}" @if (form.get("species") == kind.key) checked @endif><span class="skin {{ kind.key }}"></span>{{ kind.name }}</label>
+@endforeach
+@include('partials.wrong', form, "species")
+</fieldset>
+<div><label for="place">Where?</label><input id="place" name="place" maxlength="120" value="{{ form.get("place") }}">
+@include('partials.wrong', form, "place")</div>
+<div><label for="seen_on">When?</label><input id="seen_on" name="seen_on" type="date" value="{{ form.get("seen_on") }}">
+@include('partials.wrong', form, "seen_on")</div>
+<div><label for="note">What happened?</label><textarea id="note" name="note" maxlength="2000">{{ form.get("note") }}</textarea>
+@include('partials.wrong', form, "note")</div>
+<div class="actions"><button class="button">{{ button }}</button><a href="/sightings">Cancel</a></div>
+</form>
+</main>

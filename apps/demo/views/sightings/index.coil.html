@@ -1,0 +1,19 @@
+@args(page: &Page, sightings: &[Sighting], search: &str)
+@layout('layouts.app', page)
+<main id="main" class="wrap">
+<div class="top">
+<h1>Sightings</h1>
+<a class="button" href="/sightings/create">Log a sighting</a>
+</div>
+<form class="search" method="get" action="/sightings" role="search">
+<input type="search" name="place" value="{{ search }}" aria-label="Place" placeholder="Search by place">
+<button class="button">Search</button>
+</form>
+<div class="section">
+@if (sightings.is_empty())
+<div class="empty"><p>No sightings match. Try a shorter place name, or log the first one there.</p><a href="/sightings">Show all sightings</a></div>
+@else
+@include('partials.sightings', sightings)
+@endif
+</div>
+</main>

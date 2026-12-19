@@ -1,0 +1,9 @@
+[package]
+name = "coil_kernel"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# rustc can't read contracts, so it builds this twin. Rattle builds src/lib.rt.
+[lib]
+path = "reference/lib.rs"

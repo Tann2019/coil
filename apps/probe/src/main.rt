@@ -1,0 +1,66 @@
+//! The smallest server that answers our first question: is threaded network code proved safe with no proof by hand?
+
+#![dialect(Rust)]
+
+use std::io::{self, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+type Handler = fn(&str) -> String;
+
+struct Route {
+    path: &'static str,
+    handler: Handler,
+}
+
+fn home(_path: &str) -> String {
+    String::from("hello from Rattle\n")
+}
+
+fn echo(path: &str) -> String {
+    format!("you asked for {path}\n")
+}
+
+const ROUTES: &[Route] = &[Route { path: "/", handler: home }, Route { path: "/echo", handler: echo }];
+
+fn answer(stream: &mut TcpStream) -> io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    let mut buffer = [0; 4096];
+    let count = stream.read(&mut buffer)?;
+    let bytes = buffer.get(..count).unwrap_or(&[]);
+    let text = String::from_utf8_lossy(bytes).to_string();
+    let path = text.split(' ').nth(1).unwrap_or("/");
+    for route in ROUTES {
+        if route.path == path {
+            let body = (route.handler)(path);
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+            stream.write_all(head.as_bytes())?;
+            return stream.write_all(body.as_bytes());
+        }
+    }
+    stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+}
+
+fn serve(listener: &TcpListener) {
+    loop {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let _ = answer(&mut stream);
+        }
+    }
+}
+
+fn main() -> io::Result<()> {
+    let listener = Arc::new(TcpListener::bind("127.0.0.1:8099")?);
+    let mut threads = Vec::new();
+    for _ in 0..4 {
+        let shared = listener.clone();
+        threads.push(thread::spawn(move || serve(&shared)));
+    }
+    println!("listening on 8099");
+    for it in threads {
+        let _ = it.join();
+    }
+    Ok(())
+}

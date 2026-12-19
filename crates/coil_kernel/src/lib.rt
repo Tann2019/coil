@@ -1,0 +1,108 @@
+//! The decisions that Coil's safety rests on, each with a contract. They work on bytes, and take no input that can
+//! make them panic or run for ever.
+
+#![targets("x86_64-linux")]
+
+/// Adds what a byte becomes in HTML.
+#[total]
+fn push_escaped(out: &mut Vec<u8>, byte: u8)
+    ensures { out.new ≡ out.old ++ specs.entity byte }
+{
+    if byte == 38 {
+        out.push(38);
+        out.push(97);
+        out.push(109);
+        out.push(112);
+        out.push(59);
+    } else if byte == 60 {
+        out.push(38);
+        out.push(108);
+        out.push(116);
+        out.push(59);
+    } else if byte == 62 {
+        out.push(38);
+        out.push(103);
+        out.push(116);
+        out.push(59);
+    } else if byte == 34 {
+        out.push(38);
+        out.push(35);
+        out.push(51);
+        out.push(52);
+        out.push(59);
+    } else if byte == 39 {
+        out.push(38);
+        out.push(35);
+        out.push(51);
+        out.push(57);
+        out.push(59);
+    } else {
+        out.push(byte);
+    }
+}
+
+/// Escapes text for an HTML element's body or a quoted attribute. The result has no `<`, `>`, `"` or `'`, whatever
+/// the input is, so it can't open a tag or leave an attribute.
+#[total]
+pub fn escape_bytes(text: &[u8]) -> Vec<u8>
+    ensures exact { result ≡ specs.escaped text.now }
+    ensures inert { specs.all_inert result ≡ true }
+{
+    let mut out = Vec::new();
+    for &byte in text {
+        push_escaped(&mut out, byte);
+    }
+    out
+}
+
+/// Whether bytes can go into a header's value. Those that pass have no CR, LF or NUL, so a value can't end its header
+/// and start another.
+#[total]
+pub fn is_header_value(value: &[u8]) -> bool
+    ensures { result ≡ specs.all_header_bytes value.now }
+{
+    for &byte in value {
+        if byte == 13 || byte == 10 || byte == 0 {
+            return false;
+        }
+    }
+    true
+}
+
+/// Whether a path has no `..`, backslash or NUL anywhere, so it can't climb out of a folder.
+#[total]
+pub fn is_contained_path(path: &[u8]) -> bool
+    ensures { result ≡ specs.stays_inside false path.now }
+{
+    let mut after_dot = false;
+    for &byte in path {
+        if byte == 92 || byte == 0 {
+            return false;
+        }
+        if byte == 46 {
+            if after_dot {
+                return false;
+            }
+            after_dot = true;
+        } else {
+            after_dot = false;
+        }
+    }
+    true
+}
+
+/// Whether a request may reach its handler. One that changes state gets there only with a token that matches, or if
+/// its route is exempt.
+#[total]
+pub fn may_proceed(only_reads: bool, token_matches: bool, is_exempt: bool) -> bool
+    ensures { result ≡ true → (only_reads ≡ true) ⊎ ((token_matches ≡ true) ⊎ (is_exempt ≡ true)) }
+    ensures open { only_reads ≡ true → result ≡ true }
+{
+    if only_reads {
+        true
+    } else if token_matches {
+        true
+    } else {
+        is_exempt
+    }
+}

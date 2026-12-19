@@ -1,0 +1,2 @@
+framework = "../.."
+views_use = ["crate::page::*", "crate::models::sighting::*"]

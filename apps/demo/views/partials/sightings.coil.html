@@ -1,0 +1,16 @@
+@args(sightings: &[Sighting])
+<ul class="log">
+@foreach (it in sightings)
+<li>
+<span class="skin {{ it.species }}"></span>
+<div>
+<h3><a href="/sightings/{{ it.id }}">{{ it.species_name() }}</a></h3>
+<p class="where">{{ it.place }}, {{ it.seen_on }}</p>
+@if (it.is_venomous())
+<p class="venomous">Venomous</p>
+@endif
+</div>
+<p>{{ it.short_note() }}</p>
+</li>
+@endforeach
+</ul>
