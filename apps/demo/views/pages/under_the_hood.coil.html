@@ -1,0 +1,29 @@
+@args(page: &Page, compiler: &str)
+@layout('layouts.app', page)
+<main id="main" class="wrap">
+<div class="top"><h1>Under the hood</h1></div>
+<p>Den runs on Coil, a web framework for Rattle. Four small functions make the decisions that its safety rests on. Each has a contract: a statement about every possible input, for a prover to check.</p>
+<p>This copy was built with {{ compiler }}.</p>
+<section class="section">
+<h2>One of the four contracts</h2>
+<pre>pub fn escape_bytes(text: &amp;[u8]) -> Vec&lt;u8>
+    ensures exact { result ≡ specs.escaped text.now }
+    ensures inert { specs.all_inert result ≡ true }</pre>
+<p>The first line says which characters are replaced, and by what. The second says that the result never has an angle bracket or a quote mark, so your text can't turn into part of the page.</p>
+</section>
+<section class="section">
+<h2>What has a contract</h2>
+<div class="scroll"><table>
+<thead><tr><th>Decision</th><th>Promise</th><th>Contract</th></tr></thead>
+<tbody>
+<tr><td>Escaping text</td><td>Visitors' text can't add markup</td><td class="yes">Yes</td></tr>
+<tr><td>Sending headers</td><td>A value can't start another header</td><td class="yes">Yes</td></tr>
+<tr><td>Serving files</td><td>A path can't climb out of the public folder</td><td class="yes">Yes</td></tr>
+<tr><td>Changing data</td><td>No request does so without its token, unless the route is exempt</td><td class="yes">Yes</td></tr>
+<tr><td>Logging in and hashing</td><td>Checked with tests only</td><td class="no">No</td></tr>
+<tr><td>Talking to Postgres</td><td>Checked with tests only</td><td class="no">No</td></tr>
+<tr><td>This app's own rules</td><td>Checked with tests only</td><td class="no">No</td></tr>
+</tbody>
+</table></div>
+</section>
+</main>

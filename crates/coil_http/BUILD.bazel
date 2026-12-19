@@ -4,6 +4,7 @@ rattle_library(
     name = "coil_http",
     crate_features = ["rattle"],
     deps = [
+        "//crates/coil_kernel",
         "//crates/coil_html",
         "@rattle//library/std",
     ],

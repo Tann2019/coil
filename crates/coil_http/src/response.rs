@@ -106,6 +106,9 @@ impl Response {
             if name.is_empty() || !name.bytes().all(is_token) || value.bytes().any(is_control) {
                 return false;
             }
+            if !coil_kernel::is_header_value(value.as_bytes()) {
+                return false;
+            }
         }
         true
     }

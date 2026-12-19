@@ -8,3 +8,4 @@ publish.workspace = true
 rattle = []
 
 [dependencies]
+coil_kernel = { path = "../coil_kernel" }

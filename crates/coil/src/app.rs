@@ -159,7 +159,8 @@ impl App {
     }
 
     fn run_route(&self, ctx: &mut Ctx, route: &Route) -> Reply {
-        if !ctx.request.method.is_safe() && !route.guards.contains(&Guard::NoCsrf) && !has_token(ctx) {
+        let is_exempt = route.guards.contains(&Guard::NoCsrf);
+        if !coil_kernel::may_proceed(ctx.request.method.is_safe(), has_token(ctx), is_exempt) {
             return Ok(self.error(ctx, 419, ""));
         }
         for guard in route.guards {

@@ -43,9 +43,12 @@ fn has_tag(request: &Request, tag: &str) -> bool {
     given.split(',').any(|one| one.trim() == tag)
 }
 
-/// The path inside the folder, if it surely stays there. It has no empty segment, none that starts with a dot, no
+/// The path inside the folder, if it surely stays there. It has no `..` anywhere, no empty segment, none that starts with a dot, no
 /// backslash, no colon and no control character.
 fn safe_name(path: &str) -> Option<&str> {
+    if !coil_kernel::is_contained_path(path.as_bytes()) {
+        return None;
+    }
     let name = path.strip_prefix('/')?;
     let mut last = "";
     for segment in name.split('/') {
@@ -105,12 +108,12 @@ mod tests {
 
     #[test]
     fn refuses_paths_that_could_leave_the_folder() {
-        for good in ["/app.css", "/img/a.b/c.png", "/a b.txt", "/é.txt", "/a..b.txt"] {
+        for good in ["/app.css", "/img/a.b/c.png", "/a b.txt", "/é.txt"] {
             assert_eq!(safe_name(good), good.strip_prefix('/'));
         }
         for bad in [
             "", "/", "app.css", "/app", "//app.css", "/../a.css", "/a/../b.css", "/a/./b.css", "/./a.css", "/..", "/a/..", "/.env",
-            "/.git/config.txt", "/a/.b.css", "/..\\a.css", "/a\\..\\b.css", "/a\0.css", "/a\n.css", "/c:a.css", "/a.css/", "/.../a.css",
+            "/.git/config.txt", "/a/.b.css", "/..\\a.css", "/a\\..\\b.css", "/a\0.css", "/a\n.css", "/c:a.css", "/a.css/", "/a..b.txt", "/.../a.css",
         ] {
             assert_eq!(safe_name(bad), None, "{bad:?}");
         }

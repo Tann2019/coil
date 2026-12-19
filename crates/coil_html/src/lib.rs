@@ -41,18 +41,8 @@ impl Html {
 
 /// Escapes text for an element's body or a quoted attribute.
 pub fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            _ => out.push(c),
-        }
-    }
-    out
+    // The kernel only swaps ASCII bytes for ASCII ones, so the result is UTF-8. If it weren't, nothing would be shown.
+    String::from_utf8(coil_kernel::escape_bytes(text.as_bytes())).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -61,6 +51,6 @@ mod tests {
 
     #[test]
     fn escapes_markup_and_keeps_the_rest() {
-        assert_eq!(escape("<b a='1'>\"&é"), "&lt;b a=&#39;1&#39;&gt;&quot;&amp;é");
+        assert_eq!(escape("<b a='1'>\"&é"), "&lt;b a=&#39;1&#39;&gt;&#34;&amp;é");
     }
 }
