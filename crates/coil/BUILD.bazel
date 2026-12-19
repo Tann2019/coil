@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil",
+    crate_features = ["rattle"],
+    deps = [
+        "//crates/coil_html",
+        "//crates/coil_crypto",
+        "//crates/coil_http",
+        "//crates/coil_pg",
+        "//crates/coil_model",
+        "//crates/coil_session",
+        "//crates/coil_validate",
+        "@rattle//library/std",
+    ],
+)

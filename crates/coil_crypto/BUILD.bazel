@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "coil_crypto",
+    crate_features = ["rattle"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)

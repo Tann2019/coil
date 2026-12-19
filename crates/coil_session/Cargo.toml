@@ -1,0 +1,11 @@
+[package]
+name = "coil_session"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_crypto = { path = "../coil_crypto" }

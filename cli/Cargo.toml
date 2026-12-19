@@ -1,0 +1,9 @@
+[package]
+name = "coil-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "coil"
+path = "src/main.rs"

@@ -1,0 +1,6 @@
+/target
+/build
+/bazel-*
+MODULE.bazel.lock
+.env
+*.log

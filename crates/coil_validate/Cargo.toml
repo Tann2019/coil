@@ -1,0 +1,11 @@
+[package]
+name = "coil_validate"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_http = { path = "../coil_http" }

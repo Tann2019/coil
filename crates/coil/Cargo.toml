@@ -1,0 +1,17 @@
+[package]
+name = "coil"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
+coil_html = { path = "../coil_html" }
+coil_crypto = { path = "../coil_crypto" }
+coil_http = { path = "../coil_http" }
+coil_pg = { path = "../coil_pg" }
+coil_model = { path = "../coil_model" }
+coil_session = { path = "../coil_session" }
+coil_validate = { path = "../coil_validate" }

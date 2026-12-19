@@ -1,0 +1,10 @@
+[package]
+name = "coil_crypto"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+rattle = []
+
+[dependencies]
