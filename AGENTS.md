@@ -7,4 +7,5 @@ To build an app with Coil, read the `AGENTS.md` that `coil new` writes (its sour
 - Run `python3 factory/contracts.py`. If it fails, a promise, a call to the kernel, the twin or a build file changed. **Don't run it with `--approve`.** Say what changed and why, and leave that to a person.
 - A change to `crates/coil_kernel/src/lib.rt` needs the same change in `reference/lib.rs`. `python3 factory/compare_twin.py` compares the two.
 - Never get a proof through by weakening an `ensures`, strengthening a `requires`, or adding `proved = False`, `unproved` or `axioms`.
+- After a change to the kernel, run `bazel run //crates/coil_kernel:coil_kernel.dev` for its open goals, and `bazel build //crates/... //apps/...` for the verdict.
 - Say what was proved and what was only tested. A build with rustc proves nothing.

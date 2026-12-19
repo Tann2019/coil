@@ -16,6 +16,6 @@ What this doesn't show:
 
 - **One run of each ticket** is an anecdote, not a rate.
 - **We wrote the tickets, the checks and the framework,** with the same family of models that did the tickets.
-- **These apps were built with rustc.** No prover has looked at them.
+- **The agents worked with rustc.** Afterwards we gave each app to Rattle, unchanged. All three were proved memory safe in about 7 seconds each, and the proved programs pass the same hidden checks. That says nothing about whether they do what the ticket wanted, which is what the checks are for.
 
 The agents also said what the guide lacked, and it now has that: `coil::Visitor` for tests, how to handle a duplicate, which names are `&'static str`, and how `views_use` works. One found that a NUL character in a form led to a 500, which `Form` now refuses, and that `coil check` hid the compiler's warnings, which it now shows. So a new agent has it easier than these three had.

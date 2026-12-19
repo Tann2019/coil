@@ -2,10 +2,10 @@
 """Runs each sabotaged kernel through its unit tests and the prover, and writes factory/results.json.
 
     factory/try_mutants.py tests            unit tests of the Rust twin only
-    factory/try_mutants.py prove COMMAND..  also runs COMMAND in a copy of the repo, which has to prove the kernel
+    factory/try_mutants.py prove            also gives each to the prover, with factory/prove_kernel.sh
 """
 import concurrent.futures, json, pathlib, re, shutil, subprocess, sys, tempfile, time
-from mutants import MUTANTS
+from mutants import MUTANTS, PROOFS
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -32,6 +32,7 @@ def one(mutant, command):
         temp = pathlib.Path(temp); row = dict(name=name, what=what, expected=expected, unit_tests=unit_tests(twin_change, temp))
         copy = temp / 'coil'; shutil.copytree(ROOT / 'crates/coil_kernel', copy / 'crates/coil_kernel')
         edit(copy / 'crates/coil_kernel/src/lib.rt', change)
+        for it in PROOFS.get(name, []): edit(copy / 'crates/coil_kernel/proofs/Invariants.antt', it)
         if command:
             for it in ['MODULE.bazel', '.bazelversion', '.bazelrc', 'user.bazelrc']:
                 if (ROOT / it).exists(): shutil.copy(ROOT / it, copy)
@@ -43,7 +44,7 @@ def one(mutant, command):
         return row
 
 if __name__ == '__main__':
-    command = sys.argv[2:] if sys.argv[1:2] == ['prove'] else []
+    command = ['bash', str(ROOT / 'factory/prove_kernel.sh')] if sys.argv[1:2] == ['prove'] else []
     with concurrent.futures.ThreadPoolExecutor(1 if command else 4) as pool: rows = list(pool.map(lambda m: one(m, command), MUTANTS))
     (ROOT / 'factory/results.json').write_text(json.dumps(rows, indent=1), 'utf-8')
     for r in rows: print(f"{r['name']:16} unit tests {r['unit_tests']:8} prover {r.get('prover', 'not run'):10} {r['what']}")

@@ -1,0 +1,2 @@
+-- Reading random bytes has one goal, that its buffer is not empty. The default rules close it.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

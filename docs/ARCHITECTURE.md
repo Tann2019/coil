@@ -134,6 +134,16 @@ coil::routes! {
 
 A state-changing method needs a valid CSRF token (form field `_token` or header `x-csrf-token`) unless its route says `NoCsrf`.
 
+Newer parts: `coil::Visitor` is a test client that keeps cookies, `coil::safe_url` (as `url(..)` in templates) refuses
+`javascript:`, `Ctx::intended` sends a visitor back after a login, and `Response::body_text` is for tests.
+
+## Building with Rattle
+
+`coil build --with rattle` compiles and proves nothing. `coil build --prove` runs Bazel, which proves that the program is
+memory safe and that the kernel keeps its contracts. Two things needed a word in the build: constants of type `Duration`
+need `const_eval = True` in their crate's rule, and the call that reads random bytes needs the default proof rules, which
+`crates/coil_crypto/proofs/Lib.antt` turns on.
+
 ## An app's command line
 
 `APP serve [--port 8000]`, `APP routes --json`, `APP migrate`, `APP schema --json`. Settings come from the environment:

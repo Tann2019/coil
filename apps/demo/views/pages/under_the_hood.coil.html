@@ -2,7 +2,7 @@
 @layout('layouts.app', page)
 <main id="main" class="wrap">
 <div class="top"><h1>Under the hood</h1></div>
-<p>Den runs on Coil, a web framework for Rattle. Four small functions make the decisions that its safety rests on. Each has a contract: a statement about every possible input, for a prover to check.</p>
+<p>Den runs on Coil, a web framework for Rattle. Four small functions make the decisions that its safety rests on. Each has a contract: a statement about every possible input. Rattle's prover has checked all four.</p>
 <p>This copy was built with {{ compiler }}.</p>
 <section class="section">
 <h2>One of the four contracts</h2>
@@ -26,5 +26,26 @@
 </tbody>
 </table></div>
 <p>Each promise is about one function. The code that calls it has tests and no proof: it finds the token, joins the path to the folder, and decides where text may go in a template.</p>
+</section>
+<section class="section">
+<h2>What the prover caught</h2>
+<p>We broke those four functions in eight ways. Our unit tests noticed two. The prover refused all eight, in about two seconds each, and accepted a ninth change that was harmless.</p>
+<div class="scroll"><table>
+<thead><tr><th>Sabotage</th><th>Unit tests</th><th>Prover</th></tr></thead>
+<tbody>
+<tr><td>The single quote isn't escaped</td><td class="yes">Caught</td><td class="yes">Refused</td></tr>
+<tr><td>An angle bracket is escaped only in the first 4 KB</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+<tr><td>Text of exactly 1,337 bytes isn't escaped</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+<tr><td>A bare line feed gets into a header</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+<tr><td>Two dots pass if an earlier folder had a dot</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+<tr><td>A change to data needs no token</td><td class="yes">Caught</td><td class="yes">Refused</td></tr>
+<tr><td>Routes that need no token are closed</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+<tr><td>An empty path hangs the server</td><td class="no">Missed</td><td class="yes">Refused</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="section">
+<h2>What is proved about the rest</h2>
+<p>A build with coil build --prove also shows that the whole program is memory safe, threads and all. For ordinary code that took almost no work by hand. It doesn't show that a page is right, only that no input makes the program read or write memory that it shouldn't.</p>
 </section>
 </main>

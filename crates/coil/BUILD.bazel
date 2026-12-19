@@ -3,6 +3,8 @@ load("@rattle//bazel:rules.bzl", "rattle_library")
 rattle_library(
     name = "coil",
     crate_features = ["rattle"],
+    # Its constants of type Duration are made by the standard library.
+    const_eval = True,
     deps = [
         "//crates/coil_kernel",
         "//crates/coil_html",

@@ -25,17 +25,24 @@ An agent could still cheat by weakening a promise, by no longer calling the prov
 ## Where this stands
 
 <!-- status -->
-| | Status |
+| | Result |
 |---|---|
-| The framework and the demo, built with rustc | Work, and their tests pass |
-| Facts about the definitions in the contracts | Proved with AnTT, Rattle's proof checker |
-| The kernel's code against its contracts | Not run yet, since it needs the Rattle compiler |
-| The framework and the demo, built with Rattle | Not run yet |
-| [Sabotaged kernels](factory/mutants.py) against the prover | Not run yet. Our few unit tests catch 2 of the 8. |
-| [Three agents, three tickets](factory/entries/README.md) | All passed the hidden checks on the first try, with rustc |
+| The framework and the demo, built with Rattle | Work. Den passes the same 29 checks as with rustc, and a build without proofs takes 1.4 seconds. |
+| Memory safety of the whole demo, threads included | **Proved**, with no axioms. Apart from the kernel, it took one line of proof and two build settings. |
+| The kernel's four functions against their contracts | **Proved** |
+| [Eight sabotaged kernels](factory/mutants.py) | **The prover refused all 8.** Our few unit tests caught 2. It accepted the harmless change. |
+| [Three agents, three tickets](factory/entries/README.md) | All passed the hidden checks on the first try. Later all three were proved memory safe, with no change to them. |
+| Proving the demo again after an edit | About 8 seconds. The first time takes 3 to 6 minutes, since it proves Rattle's standard library too. |
+
+Measured on one PC with 16 threads, on 19 December 2026, with Rattle at commit `3237c14`.
 <!-- /status -->
 
-Only the kernel has contracts: escaping, header values, file paths, and whether a request may change data. Each promise is about one function, and not about the whole app. The code around it, which finds the token, joins the path to the folder and decides where text may go in a template, has tests and no proofs. Those are [about 100 lines](crates/coil_kernel/src/lib.rt), and the rest of Coil calls them. Everything else, such as logins, password hashing and the Postgres client, has tests and no proofs.
+Two kinds of proof are at work, and they say different things:
+
+- **Memory safety** covers the whole program. No input makes it read or write memory that it shouldn't. Rattle does this for ordinary code almost by itself. It doesn't say that a page is right, or that nothing panics.
+- **Contracts** cover four functions, in [about 100 lines](crates/coil_kernel/src/lib.rt): escaping, header values, file paths, and whether a request may change data. Each promise is about its function and not the whole app. The code around it finds the token, joins the path to the folder and decides where text may go in a template, and for that there are only tests. The same goes for logins, password hashing and the Postgres client.
+
+A review by a second AI showed why that line matters. It found real holes in the code that had only tests, such as slow clients that froze the server and templates that got past the checker. They're fixed now. None was in the four functions, though the review did find that our text promised more than the contracts did.
 
 ## Try it
 
@@ -51,7 +58,25 @@ coil serve                   # http://127.0.0.1:8000
 
 In WSL, keep the database off the Windows drive: put `COIL_PG_DATA=/home/you/blog-pg` in `.env`.
 
-The demo is in [`apps/demo`](apps/demo). Its "Try to break it" page takes an attack and shows what became of it.
+### With Rattle
+
+Rattle runs on x86-64 Linux, and WSL is enough. Building its compiler took us 3 hours.
+
+```sh
+git clone https://github.com/anthropics/rattle ~/rattle && cd ~/rattle/rattle
+git checkout 3237c14 && ./bootstrap.sh        # see its README for what it needs
+bazel build --output_groups=code //library/{core,os,access,heap,global,alloc,std}
+
+cd /path/to/coil
+echo "common --override_module=rattle=$HOME/rattle/rattle" > user.bazelrc
+export RATTLE_HOME=$HOME/rattle/rattle
+cd apps/demo
+coil build --with rattle                      # quick, and proves nothing
+coil build --prove                            # the real thing
+python3 ../../factory/try_mutants.py prove    # gives the sabotaged kernels to the prover
+```
+
+The demo is in [`apps/demo`](apps/demo), and [`docs/DEMO.md`](docs/DEMO.md) is a 5 minute tour. Its "Try to break it" page takes an attack and shows what became of it.
 
 ## For agents
 
@@ -68,11 +93,12 @@ The demo is in [`apps/demo`](apps/demo). Its "Try to break it" page takes an att
 | `factory/` | The gate, the sabotaged kernels, the tickets and what the agents handed in |
 | `docs/ARCHITECTURE.md` | How the parts fit together |
 
-The same source is meant for both compilers. rustc gives fast tests, and Rattle gives proofs. rustc can't read contracts, so the kernel has a twin in plain Rust, and **a build with rustc proves nothing**.
+The same source goes to both compilers. rustc gives fast tests, and Rattle gives proofs. rustc can't read contracts, so the kernel has a twin in plain Rust, and **a build with rustc proves nothing**.
 
 ## Don't use it for anything real
 
 - **Rattle is a research preview.** It isn't maintained, and its authors list known holes.
-- **A proof is only as good as its promise.** AI wrote these contracts, and no person has reviewed them yet.
+- **A proof is only as good as its promise.** AI wrote these contracts and approved the first list of them. No person has reviewed them yet.
+- **A proof rests on Rattle's checker** and on its models of the processor and Linux, which are tested and not proved.
 - **Nobody has audited Coil.** It was written in one night, almost all of it by AI.
 - **It has no TLS,** so it would need a proxy in front. Cookies lack `Secure`, and there are no file uploads.

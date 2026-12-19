@@ -38,3 +38,10 @@ MUTANTS = [
      ("    !path.iter().any(|b| matches!(b, b'\\\\' | 0))",
       "    while path.is_empty() {}\n    !path.iter().any(|b| matches!(b, b'\\\\' | 0))"), "refuse"),
 ]
+
+# What else a mutant's author would write, to give the prover a fair chance: the new loop's invariant, and a number that
+# should fall with each turn.
+PROOFS = {
+    "hangs": [("use false, ◌++◌, ◌≡◌", "use false, length, ⊤, ◌++◌, ◌≡◌"),
+              ("is_contained_path = record {\n", "is_contained_path = record {\n  loop-path = λ now. ⊤;\n  loop-path-measure = λ now. length now.path;\n")],
+}
