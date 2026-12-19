@@ -2,7 +2,7 @@
 -- Bytes: 38 &  60 <  62 >  34 "  39 '  13 CR  10 LF  92 backslash  46 dot
 
 from RattleGenerated.Prelude use
-    Bool, List, [], cond, eqb, false, not, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌||◌, ◌≡◌
+    Bool, List, [], cond, eqb, false, not, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌||◌
 
 -- What one byte of text becomes in HTML.
 abbrev pub entity : ℕ → List ℕ

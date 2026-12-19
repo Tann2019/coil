@@ -1,0 +1,32 @@
+-- What the definitions in specs/Lib.antt amount to. AnTT checks these for every list of bytes, not for samples.
+
+from RattleGenerated.Prelude use
+    Bool, List, [], false, refl, true, ℕ, ◌&&◌, ◌++◌, ◌∷◌, ◌≡◌
+from Rattle.coil_kernel.specs use all_header_bytes, all_inert, entity, escaped, stays_inside
+
+pub inert-append : (front back : List ℕ) → all_inert (front ++ back) ≡ (all_inert front && all_inert back)
+inert-append [] _ = refl
+inert-append (c ∷ rest) back = grind only (inert-append rest back)
+
+pub inert-entity : (c : ℕ) → all_inert (entity c) ≡ true
+inert-entity c = grind
+
+-- Escaped text can't open a tag or leave a quoted attribute, whatever the text was.
+pub inert-escaped : (text : List ℕ) → all_inert (escaped text) ≡ true
+inert-escaped [] = refl
+inert-escaped (c ∷ rest) = grind only (inert-append (entity c) (escaped rest), inert-entity c, inert-escaped rest)
+
+-- A path with `..` in it never passes, wherever the dots are.
+pub refuses-climb : (front back : List ℕ) (after_dot : Bool) → stays_inside after_dot (front ++ 46 ∷ 46 ∷ back) ≡ false
+refuses-climb [] _ true = refl
+refuses-climb [] _ false = refl
+refuses-climb (c ∷ rest) back after_dot = grind (refuses-climb rest back true, refuses-climb rest back false)
+
+-- A header value with a line feed or a carriage return never passes.
+pub refuses-line-feed : (front back : List ℕ) → all_header_bytes (front ++ 10 ∷ back) ≡ false
+refuses-line-feed [] _ = refl
+refuses-line-feed (c ∷ rest) back = grind (refuses-line-feed rest back)
+
+pub refuses-return : (front back : List ℕ) → all_header_bytes (front ++ 13 ∷ back) ≡ false
+refuses-return [] _ = refl
+refuses-return (c ∷ rest) back = grind (refuses-return rest back)
