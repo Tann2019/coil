@@ -1,0 +1,5 @@
+/target
+/.coil
+/.env
+/bazel-*
+MODULE.bazel.lock

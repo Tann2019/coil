@@ -1,0 +1,15 @@
+@args(page: &Page, %items%: &[%Type%])
+@layout('layouts.app', page)
+<div class="top">
+<h1>%Words%</h1>
+<a class="button" href="/%items%/create">New %word%</a>
+</div>
+@if (%items%.is_empty())
+<p>There are no %words% yet.</p>
+@else
+<ul class="list">
+@foreach (%item% in %items%)
+<li><a href="/%items%/{{ %item%.id }}">{{ %item%.title }}</a></li>
+@endforeach
+</ul>
+@endif

@@ -1,0 +1,8 @@
+coil::model! {
+    #[table = "%items%"]
+    pub struct %Type% {
+        pub id: i64,
+        pub title: String,
+        pub body: String,
+    }
+}

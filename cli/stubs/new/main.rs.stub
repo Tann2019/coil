@@ -1,0 +1,16 @@
+//! %Title%, an app made with Coil.
+
+pub mod controllers;
+pub mod models;
+pub mod page;
+pub mod views;
+
+use controllers::pages;
+
+coil::routes! {
+    get "/" => pages::home;
+}
+
+fn main() {
+    coil::App::new(routes()).run();
+}

@@ -1,0 +1,9 @@
+    use controllers::%items%;
+
+    get  "/%items%"                => %items%::index;
+    get  "/%items%/create"         => %items%::create;
+    post "/%items%"                => %items%::store;
+    get  "/%items%/{%item%}"         => %items%::show;
+    get  "/%items%/{%item%}/edit"    => %items%::edit;
+    post "/%items%/{%item%}"         => %items%::update;
+    post "/%items%/{%item%}/delete"  => %items%::destroy;

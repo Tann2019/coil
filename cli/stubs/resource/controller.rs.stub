@@ -1,0 +1,78 @@
+use crate::models::%item%::%Type%;
+use crate::page::Page;
+use crate::views;
+use coil::prelude::*;
+
+fn check(request: &Request) -> Form {
+    Form::new(request).required("title").max("title", 200).required("body").max("body", 10_000)
+}
+
+/// The record that the route names, or a 404.
+fn find(ctx: &Ctx) -> Result<%Type%, Error> {
+    let id = ctx.param_id("%item%")?;
+    let mut db = ctx.db()?;
+    %Type%::find(&mut db, id)?.ok_or(Error::NotFound)
+}
+
+pub fn index(ctx: &mut Ctx) -> Reply {
+    let mut db = ctx.db()?;
+    let %items% = %Type%::query().order_by_desc("id").limit(50).get(&mut db)?;
+    Ok(Response::html(views::%items%_index(&Page::new(ctx, "%Words%"), &%items%)))
+}
+
+pub fn show(ctx: &mut Ctx) -> Reply {
+    let %item% = find(ctx)?;
+    Ok(Response::html(views::%items%_show(&Page::new(ctx, &%item%.title), &%item%)))
+}
+
+fn create_page(ctx: &Ctx, form: &Form) -> Response {
+    Response::html(views::%items%_form(&Page::new(ctx, "New %word%"), form, "/%items%", "Create %word%"))
+}
+
+pub fn create(ctx: &mut Ctx) -> Reply {
+    Ok(create_page(ctx, &Form::new(&ctx.request)))
+}
+
+pub fn store(ctx: &mut Ctx) -> Reply {
+    let form = check(&ctx.request);
+    if form.fails() {
+        return Ok(create_page(ctx, &form).with_status(422));
+    }
+    let values = [("title", form.get("title").into()), ("body", form.get("body").into())];
+    let mut db = ctx.db()?;
+    let %item% = %Type%::create(&mut db, &values)?;
+    ctx.session.flash("notice", "%Word% created.");
+    Ok(Response::redirect(&format!("/%items%/{}", %item%.id)))
+}
+
+fn edit_page(ctx: &Ctx, form: &Form, id: i64) -> Response {
+    let action = format!("/%items%/{id}");
+    Response::html(views::%items%_form(&Page::new(ctx, "Edit %word%"), form, &action, "Save changes"))
+}
+
+pub fn edit(ctx: &mut Ctx) -> Reply {
+    let %item% = find(ctx)?;
+    let form = Form::new(&ctx.request).fill("title", &%item%.title).fill("body", &%item%.body);
+    Ok(edit_page(ctx, &form, %item%.id))
+}
+
+pub fn update(ctx: &mut Ctx) -> Reply {
+    let %item% = find(ctx)?;
+    let form = check(&ctx.request);
+    if form.fails() {
+        return Ok(edit_page(ctx, &form, %item%.id).with_status(422));
+    }
+    let values = [("title", form.get("title").into()), ("body", form.get("body").into())];
+    let mut db = ctx.db()?;
+    %Type%::update(&mut db, %item%.id, &values)?;
+    ctx.session.flash("notice", "Changes saved.");
+    Ok(Response::redirect(&format!("/%items%/{}", %item%.id)))
+}
+
+pub fn destroy(ctx: &mut Ctx) -> Reply {
+    let %item% = find(ctx)?;
+    let mut db = ctx.db()?;
+    %Type%::delete(&mut db, %item%.id)?;
+    ctx.session.flash("notice", "%Word% deleted.");
+    Ok(Response::redirect("/%items%"))
+}

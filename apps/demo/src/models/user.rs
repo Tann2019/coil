@@ -1,5 +1,3 @@
-use coil::prelude::*;
-
 coil::model! {
     #[table = "users"]
     pub struct User {

@@ -1,0 +1,98 @@
+// Generated from views/ by `coil views`. Don't edit this file: change the template that a comment names instead.
+
+#![allow(unused)]
+
+use coil::prelude::*;
+use crate::page::*;
+use crate::models::post::*;
+
+// views/layouts/app.coil.html:1
+pub fn layouts_app(title: &str, slot: &Html) -> Html {
+    let mut out = Html::new();
+    // views/layouts/app.coil.html:2
+    out.push_raw("<title>");
+    // views/layouts/app.coil.html:2
+    out.push_text(&format!("{}", title));
+    // views/layouts/app.coil.html:2
+    out.push_raw("</title>\n");
+    // views/layouts/app.coil.html:3
+    out.push_html(slot);
+    // views/layouts/app.coil.html:3
+    out.push_raw("\n");
+    out
+}
+
+// views/partials/nav.coil.html:1
+pub fn partials_nav(page: &Page) -> Html {
+    let mut out = Html::new();
+    // views/partials/nav.coil.html:2
+    out.push_raw("<nav>");
+    // views/partials/nav.coil.html:2
+    out.push_text(&format!("{}", page.name));
+    // views/partials/nav.coil.html:2
+    out.push_raw("</nav>\n");
+    out
+}
+
+// views/posts/show.coil.html:2
+pub fn posts_show(post: &Post, page: &Page) -> Html {
+    let mut out = Html::new();
+    // views/posts/show.coil.html:4
+    out.push_raw("<h1>");
+    // views/posts/show.coil.html:4
+    out.push_text(&format!("{}", post.title));
+    // views/posts/show.coil.html:4
+    out.push_raw("</h1>\n");
+    // views/posts/show.coil.html:5
+    out.push_html(&(post.body_html()));
+    // views/posts/show.coil.html:5
+    out.push_raw("\n");
+    // views/posts/show.coil.html:6
+    if post.is_draft {
+        // views/posts/show.coil.html:7
+        out.push_raw("  <em>Draft</em>\n");
+    // views/posts/show.coil.html:8
+    } else if post.tags().len() > 3 {
+        // views/posts/show.coil.html:9
+        out.push_raw("  <em>Popular</em>\n");
+    // views/posts/show.coil.html:10
+    } else {
+        // views/posts/show.coil.html:11
+        out.push_raw("  <p>Write to me@example.com or @me</p>\n");
+    }
+    // views/posts/show.coil.html:13
+    out.push_raw("<ul>\n");
+    // views/posts/show.coil.html:14
+    for tag in post.tags() {
+        // views/posts/show.coil.html:14
+        out.push_raw(" <li title=\"");
+        // views/posts/show.coil.html:14
+        out.push_text(&format!("{}", tag));
+        // views/posts/show.coil.html:14
+        out.push_raw("\">");
+        // views/posts/show.coil.html:14
+        out.push_text(&format!("{}", tag));
+        // views/posts/show.coil.html:14
+        out.push_raw("</li> ");
+    }
+    // views/posts/show.coil.html:14
+    out.push_raw("\n</ul>\n");
+    // views/posts/show.coil.html:16
+    out.push_html(&partials_nav(page));
+    // views/posts/show.coil.html:16
+    out.push_raw("\n<form method=\"post\" action=\"");
+    // views/posts/show.coil.html:17
+    out.push_text(&coil::safe_url(&format!("{}", post.link())));
+    // views/posts/show.coil.html:17
+    out.push_raw("\">");
+    // views/posts/show.coil.html:17
+    out.push_raw("<input type=\"hidden\" name=\"_token\" value=\"");
+    // views/posts/show.coil.html:17
+    out.push_text(&format!("{}", page.csrf));
+    // views/posts/show.coil.html:17
+    out.push_raw("\">");
+    // views/posts/show.coil.html:17
+    out.push_raw("</form>\n");
+    // views/posts/show.coil.html:3
+    layouts_app(&post.title, &out)
+}

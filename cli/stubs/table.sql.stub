@@ -1,0 +1,4 @@
+CREATE TABLE %table% (
+    id bigserial PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

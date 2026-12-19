@@ -1,0 +1,5 @@
+use coil::prelude::*;
+
+pub fn index(_ctx: &mut Ctx) -> Reply {
+    Ok(Response::text("%name%"))
+}

@@ -1,9 +1,9 @@
 //! Den, a log of snake sightings. It shows what an app made with Coil looks like.
 
-mod controllers;
-mod models;
-mod page;
-mod views;
+pub mod controllers;
+pub mod models;
+pub mod page;
+pub mod views;
 
 use controllers::{auth, pages, sightings};
 

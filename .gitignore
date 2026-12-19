@@ -7,3 +7,5 @@ MODULE.bazel.lock
 factory/results.json
 __pycache__/
 user.bazelrc
+.coil/
+.env

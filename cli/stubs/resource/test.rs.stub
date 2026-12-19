@@ -1,0 +1,32 @@
+//! Needs the routes of `%items%` in src/main.rs, and no database.
+
+#[allow(dead_code)]
+#[path = "../src/main.rs"]
+mod app;
+// The app's code says `crate::views` and so on, and here the crate is this test.
+use app::*;
+
+use coil::{App, Method, Request, Response};
+
+fn send(method: Method, path: &str) -> Response {
+    App::new(routes()).handle(Request::new(method, path))
+}
+
+#[test]
+fn shows_a_form_with_a_token() {
+    let reply = send(Method::Get, "/%items%/create");
+    let page = String::from_utf8(reply.body).unwrap();
+    assert_eq!(reply.status, 200);
+    assert!(page.contains("action=\"/%items%\"") && page.contains("name=\"_token\""), "{page}");
+}
+
+#[test]
+fn refuses_a_form_without_a_token() {
+    let reply = send(Method::Post, "/%items%");
+    assert!((400..500).contains(&reply.status), "{}", reply.status);
+}
+
+#[test]
+fn does_not_find_a_bad_id() {
+    assert_eq!(send(Method::Get, "/%items%/one").status, 404);
+}

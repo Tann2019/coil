@@ -1,0 +1,10 @@
+@args(page: &Page)
+@layout('layouts.app', page)
+<h1>%Title% is running</h1>
+<p>This page is <code>views/pages/home.coil.html</code>. Edit it while <code>coil serve</code> runs, then reload.</p>
+<h2>Add something to it</h2>
+<ol>
+<li><code>coil make:resource Post</code> writes a model, its pages and a test.</li>
+<li>Add the routes that it prints to <code>src/main.rs</code>.</li>
+<li><code>coil db:start</code> runs a Postgres for this app, and <code>coil migrate</code> creates its tables.</li>
+</ol>

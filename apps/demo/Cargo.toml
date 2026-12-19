@@ -6,3 +6,6 @@ publish.workspace = true
 
 [dependencies]
 coil = { path = "../../crates/coil" }
+
+[features]
+rattle = []

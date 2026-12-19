@@ -1,0 +1,9 @@
+@args(page: &Page, %item%: &%Type%)
+@layout('layouts.app', page)
+<h1>{{ %item%.title }}</h1>
+<p class="text">{{ %item%.body }}</p>
+<div class="actions">
+<a class="button" href="/%items%/{{ %item%.id }}/edit">Edit %word%</a>
+<form method="post" action="/%items%/{{ %item%.id }}/delete">@csrf(page.csrf)<button class="link">Delete %word%</button></form>
+<a href="/%items%">All %words%</a>
+</div>
