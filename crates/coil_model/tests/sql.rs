@@ -71,7 +71,7 @@ fn refuses_unknown_names() {
             assert_eq!(query.to_sql().unwrap_err().code, "42703", "{column}");
         }
     }
-    for operator in ["", "==", "= 1 or 1 =", "LIKE", "; --", "is", "~"] {
+    for operator in ["", "==", "= 1 or 1 =", "LIKE ", "; --", "is", "~"] {
         let query = Post::query().filter("id", operator, 1.into());
         assert_eq!(query.to_sql().unwrap_err().code, "42883", "{operator}");
     }

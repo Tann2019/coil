@@ -42,7 +42,7 @@ impl<M: Model> Query<M> {
     /// Keeps the rows where the column compares so with the value. Several filters all have to hold.
     ///
     /// The operators are `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `not like`, `ilike`, `not ilike` and
-    /// `is distinct from`. With a NULL value, `=` means `is null`, and `!=` and `<>` mean `is not null`.
+    /// `is distinct from`, in upper or lower case. With a NULL value, `=` means `is null`, and `!=` and `<>` mean `is not null`.
     pub fn filter(mut self, column: &str, operator: &str, value: Value) -> Query<M> {
         match check_filter::<M>(column, operator, value) {
             Ok(filter) => self.filters.push(filter),
@@ -181,7 +181,7 @@ impl<M: Model> Query<M> {
 fn check_filter<M: Model>(column: &str, operator: &str, value: Value) -> Result<Filter, DbError> {
     let column = known_column::<M>(column)?;
     for known in OPERATORS {
-        if known == operator {
+        if known.eq_ignore_ascii_case(operator) {
             return Ok(Filter { column, operator: known, value });
         }
     }
