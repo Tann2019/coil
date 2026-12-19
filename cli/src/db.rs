@@ -16,9 +16,16 @@ const USER: &str = "coil";
 const CONFIG: &str = "
 # Written by `coil db:start`.
 listen_addresses = '127.0.0.1'
-port = 54329
 unix_socket_directories = ''
 ";
+
+/// COIL_PG_PORT, so that several apps can have their databases running at once.
+fn port(app: &App) -> Result<u16, String> {
+    match app.setting("COIL_PG_PORT") {
+        None => Ok(PORT),
+        Some(text) => text.parse().map_err(|_| format!("COIL_PG_PORT is {text}, which isn't a port")),
+    }
+}
 
 /// `.coil/pg`, or COIL_PG_DATA for an app on a drive that Postgres can't use.
 fn data(app: &App) -> PathBuf {
@@ -35,10 +42,11 @@ pub fn url(app: &App) -> Option<String> {
         return None;
     }
     let password = fs::read_to_string(password_file(app)).ok()?;
-    Some(format!("postgres://{USER}:{}@{ADDRESS}:{PORT}/postgres", password.trim()))
+    Some(format!("postgres://{USER}:{}@{ADDRESS}:{}/postgres", password.trim(), port(app).ok()?))
 }
 
 pub fn start(app: &App) -> Done {
+    let port = port(app)?;
     let data = data(app);
     if !data.join("PG_VERSION").is_file() {
         create(app, &data)?;
@@ -49,7 +57,7 @@ pub fn start(app: &App) -> Done {
 
     let log = app.private().join("pg.log");
     let mut command = tool(app, "pg_ctl")?;
-    command.arg("start").arg("-w").arg("-D").arg(&data).arg("-l").arg(&log);
+    command.arg("start").arg("-w").arg("-D").arg(&data).arg("-l").arg(&log).arg("-o").arg(format!("-p {port}"));
     // The server keeps running, so it can't have our output open.
     let status = command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     if !status.map_err(|error| format!("can't run pg_ctl: {error}"))?.success() {
@@ -58,7 +66,8 @@ pub fn start(app: &App) -> Done {
         let last = lines[lines.len().saturating_sub(8)..].join("\n");
         let hint = if last.contains("Address already in use") {
             format!(
-                "\nAnother program has port {PORT}. If that is another app's database, stop it with `coil db:stop` there."
+                "\nAnother program has port {port}. If that is another app's database, stop it with `coil db:stop` there, or \
+                 set COIL_PG_PORT in this app's .env to another port."
             )
         } else {
             String::new()
