@@ -8,4 +8,5 @@ publish.workspace = true
 rattle = []
 
 [dependencies]
+coil_crypto = { path = "../coil_crypto" }
 coil_pg = { path = "../coil_pg" }

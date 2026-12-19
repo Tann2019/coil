@@ -4,6 +4,7 @@ rattle_library(
     name = "coil_model",
     crate_features = ["rattle"],
     deps = [
+        "//crates/coil_crypto",
         "//crates/coil_pg",
         "@rattle//library/std",
     ],

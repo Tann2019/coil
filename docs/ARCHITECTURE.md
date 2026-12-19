@@ -35,7 +35,7 @@ builds in their place, and the tests run against both.
 | `coil_crypto` | SHA-256, HMAC, PBKDF2, base64, hex, random bytes | |
 | `coil_http` | Requests, responses, parsing, cookies, forms | `coil_html` |
 | `coil_pg` | Postgres wire protocol, `Sql`, pool | `coil_crypto` |
-| `coil_model` | `model!`, query builder, migrations | `coil_pg` |
+| `coil_model` | `model!`, query builder, migrations | `coil_pg`, `coil_crypto` |
 | `coil_session` | Signed cookie sessions, flash, CSRF, passwords | `coil_crypto` |
 | `coil_validate` | Form validation | `coil_http` |
 | `coil` | App, routes, middleware, server, command line of an app; re-exports the rest | all |
